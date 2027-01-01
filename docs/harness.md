@@ -37,17 +37,25 @@ The controls are those of the template itself, which `make sync` copies from
 
 ### Sandbox, in `.claude/settings.json`
 
-- **Why:** A command that writes or reaches further than its task. `bin/`,
-  `node_modules/` and `.githooks/` are read-only in it, because the hooks run
-  programs from there outside it. Anthropic advises a sandbox
-- **Proof:** Seen on 2027-01-01: writes to `bin/` and `.claude/skills/` were refused,
+- **Why:** A command that writes or reaches further than its task. Anthropic advises
+  a sandbox
+- **Proof:** Seen on 2027-01-01: writes to `bin/`, `scripts/harness/`,
+  `.prettierrc.yaml`, `.oxlintrc.json` and `.claude/skills/` were refused,
   and so were a local port and a request to a host that is not listed
+- **Read-only in it,** because hooks run code from there, in the directory that the
+  session started in: `.claude/hooks/`, `.githooks/`, `scripts/harness/`, `bin/`,
+  `node_modules/` and `.venv/`. Also the configuration that can name a plugin:
+  `.prettierrc.yaml`, `.oxlintrc.json` and `.oxlintrc.base.json`. Claude Code itself
+  adds `.claude/settings.json` and `.claude/skills/`
 - **Misses:** File tools, hooks, `git push` and some `gh` commands run outside it. The
   largest gap is the Stop hook: it runs `make check`, and with it any test or script
-  that Claude wrote, with the user's own rights
+  that Claude wrote, with the user's own rights. Smaller ones are a file of this project
+  that the configuration above names, such as a plugin, and a push from a linked
+  worktree, which runs its `.githooks/`
 - **Needs:** macOS, or Linux or WSL2 with `bubblewrap` and `socat`: Claude Code does
   not start here without it. The user runs `make setup` and `make template-update`,
-  which need the network and write files that it protects
+  which need the network and write files that it protects, and any Git command that
+  changes such a file, such as a switch to a branch with another version of it
 
 ### Shared tools in worktrees, in `.claude/settings.json`
 
@@ -98,7 +106,12 @@ The controls are those of the template itself, which `make sync` copies from
 - **Why:** A mistake found only at the gate, long after the edit that made it.
   Anthropic advises a hook for what must happen every time
 - **Proof:** The template's tests. `make harness-check` runs it once here
-- **Misses:** A file written by a shell command, which the gate then catches
+- **Misses:** A file written by a shell command, which the gate then catches. What
+  only the gate applies: options for Prettier anywhere but in `.prettierrc.yaml` at the
+  root, and markdownlint's configuration in JavaScript. In a linked worktree it uses
+  the tools and options of the directory that the session started in, without those
+  for some paths, and it leaves
+  oxlint to the gate
 
 ### Stop hook, `.claude/hooks/stop-check.sh`
 

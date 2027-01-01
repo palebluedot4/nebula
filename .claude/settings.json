@@ -10,6 +10,7 @@
       "Read(!**/.env.example)",
       "Edit(/bin/**)",
       "Edit(/node_modules/**)",
+      "Edit(/scripts/harness/**)",
       "Bash(git commit *--no-v*)",
       "Bash(git commit -n *)",
       "Edit(/.venv/**)"
@@ -21,7 +22,14 @@
     "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": false,
     "excludedCommands": ["git push *", "gh pr *", "gh issue *", "gh run *"],
-    "filesystem": { "denyWrite": ["./.githooks"] },
+    "filesystem": {
+      "denyWrite": [
+        "./.githooks",
+        "./.prettierrc.yaml",
+        "./.oxlintrc.json",
+        "./.oxlintrc.base.json"
+      ]
+    },
     "credentials": {
       "envVars": [
         { "name": "GH_TOKEN", "mode": "deny" },
