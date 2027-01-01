@@ -6,18 +6,24 @@ import { Scratch, template } from "./support.ts";
 
 const hook = join(template, ".claude/hooks/stop-check.sh");
 
-// A repository whose `make` is a fake that exits and prints as the test says.
+// A repository whose `make` is a fake that exits and prints as the test says, and
+// whose tools are installed.
 function setup(t: TestContext) {
   const s = new Scratch(t);
   const make = join(s.bin, "make");
   const gate = (status: number, output = "") => s.fake(make, status, output);
+  const installed = `${make}.installed`;
   gate(0);
+  s.fake(installed);
   s.write("a.txt", "a");
   s.git("add", "a.txt");
   return {
     s,
     gate,
-    runs: () => s.runs(make),
+    /** Sets how the check for the tools exits, and what it prints. */
+    setInstalled: (status: number, output = "") =>
+      s.fake(installed, status, output),
+    runs: () => s.runs(make).filter((run) => run !== "make installed"),
     stop: (active = false) =>
       s.run(hook, [], {
         env: { CLAUDE_PROJECT_DIR: s.dir },
@@ -95,6 +101,28 @@ test("a failure for lack of tools does not count once they are there", (t) => {
   assert.equal(runs().length, 2);
 });
 
+// Claude may not install tools, so it must not be asked to fix this.
+test("missing tools are left to the user", (t) => {
+  const { s, gate, setInstalled, stop } = setup(t);
+  gate(2, "bin/shfmt is not installed.\n");
+  setInstalled(2, "The maintainer runs: make setup\n");
+  const got = stop();
+  assert.equal(got.status, 2);
+  assert.match(got.stderr, /Nothing was checked[^]*the user[^]*make setup/);
+  assert.match(got.stderr, /bin\/shfmt is not installed/);
+  assert.doesNotMatch(got.stderr, /Fix the cause/);
+  assert.equal(stop(true).status, 0, "once per tree");
+
+  setInstalled(0);
+  s.write("a.txt", "b");
+  assert.match(stop().stderr, /^make check failed\. Fix the cause/);
+
+  // Claude can break the Makefile, and then has to mend it.
+  setInstalled(2, "project.mk:2: *** missing separator.  Stop.\n");
+  s.write("a.txt", "c");
+  assert.match(stop().stderr, /^make check failed\. Fix the cause/);
+});
+
 // With stdout blank and "No such file" on stderr, Claude Code takes the hook
 // for missing and lets Claude stop.
 test("a failure is not mistaken for a missing hook", (t) => {
@@ -113,6 +141,7 @@ test("every check that failed is named, even in long output", (t) => {
   s.write(
     "Makefile",
     "check: first passes last\n" +
+      "installed:\n" +
       "first:\n\t@seq 100; exit 1\n" +
       "passes:\n\t@seq 100\n" +
       "last:\n\t@seq 100; exit 1\n",
