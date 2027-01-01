@@ -1,5 +1,6 @@
-# A Go program.
+# A Go program, under another account than the default.
 project_name: sample-go
 description: A small Go program for tests
+github_owner: sample-owner
 languages: [go]
 public: true
