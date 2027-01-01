@@ -137,7 +137,7 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
   The maintainer's decision
 - **Proof:** The template's tests. `make harness-check` runs it twice here
 - **Misses:** A clone where `make setup` has not run, `--no-verify`, and whether
-  the message is true
+  the message is true{{ "" if ci else ". There is no CI, so nothing catches a skipped hook" }}
 
 ### Self-check, `scripts/harness/self-check.ts`
 
