@@ -1,0 +1,17 @@
+# Copier, which renders the template in the tests and in `make sync`.
+[project]
+name = "nebula"
+version = "0"
+requires-python = ">=3.15"
+dependencies = ["copier==9.19.3"]
+
+# For the Python projects that the tests make.
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.uv]
+package = false
+# A release waits 7 days, as in pnpm-workspace.yaml.
+exclude-newer = "7 days"
+# GHSA-9chr-p9rw-f6j4, fixed in 9.19.3.
+exclude-newer-package = { copier = "2026-12-28T00:00:00Z" }

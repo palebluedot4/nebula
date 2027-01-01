@@ -1,0 +1,16 @@
+{
+  // Run by Node.js itself, which strips types and checks none.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.cache/tsconfig.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "module": "nodenext"
+  },
+  "include": [
+    "*.config.ts",
+    "tests",
+    "template/scripts",
+    "template/.claude/hooks"
+  ]
+}

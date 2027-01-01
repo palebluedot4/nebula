@@ -1,0 +1,58 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // From the template; changes belong there, and exceptions in .oxlintrc.json.
+  "plugins": [
+    // A rule whose plugin is missing here is skipped without a word.
+    "eslint",
+    "typescript",
+    "oxc",
+    "unicorn",
+    "import",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "options": {
+    // Warnings exit 0 otherwise.
+    "denyWarnings": true,
+    // Type-aware rules come from oxlint-tsgolint, which must match TypeScript.
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error",
+    "respectEslintDisableDirectives": false
+  },
+  "rules": {
+    // A script does its steps in order.
+    "eslint/no-await-in-loop": "off",
+    // Google's TypeScript guide and typescript-eslint's strict preset.
+    "import/no-default-export": "error",
+    "import/no-cycle": "error",
+    "typescript/array-type": ["error", { "default": "array-simple" }],
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-expect-error": "allow-with-description" }
+    ],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "eslint/eqeqeq": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    // A disable comment names its rule.
+    "unicorn/no-abusive-eslint-disable": "error"
+  },
+  "overrides": [
+    {
+      // Vite and Vitest read their config from the default export.
+      "files": ["*.config.ts"],
+      "rules": { "import/no-default-export": "off" }
+    }
+  ]
+}

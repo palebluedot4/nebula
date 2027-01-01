@@ -1,0 +1,29 @@
+# From the template; changes belong there.
+#
+# One pull request a month, for releases that are at least 7 days old; a
+# security fix comes at once. Dependabot cannot update npm packages while
+# pnpm 12 is pinned, so Claude does (.claude/rules/dependencies.md).
+version: 2
+
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
+    cooldown:
+      default-days: 7
+
+  # This repository's own: Copier, and the tools of the Python samples.
+  - package-ecosystem: uv
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
+    cooldown:
+      default-days: 7

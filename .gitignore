@@ -1,0 +1,29 @@
+# Pinned tools: release binaries from `make tools`, Node.js tools from pnpm. No
+# slash at the end, since in a linked worktree they are symlinks
+/bin
+/node_modules
+
+# Build output, and what the tools keep between runs. Caches live here because
+# the agent sandbox cannot write to node_modules
+/dist/
+/.cache/
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Per-user Claude Code state; the shared settings are .claude/settings.json
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# This project's own, below this line
+/.venv
+
+# Raw results of skill evals: they hold paths of this machine. The record is
+# results.md beside the cases
+**/evals/results/

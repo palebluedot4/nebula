@@ -1,0 +1,65 @@
+# From the template; changes belong there. A job of this project's own goes in
+# another file.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+# A new push to a pull request replaces its older run. Each commit on main has
+# a group of its own, so none is canceled or left unchecked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # The whole history, for the commit messages.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      # This repository's own: the samples also need Go and uv.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+
+      - run: make tools
+      - run: make check
+
+      # This repository's own: `make check` skips what needs PostgreSQL.
+      - run: make database-test
+
+      # Untrusted text goes through the environment, never into the shell.
+      - name: Check the commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: >-
+          node_modules/.bin/node scripts/harness/check-commit-msg.ts
+          --range "$BASE" "$HEAD"
+
+      # The audits that ask GitHub. Only this step sees the token.
+      - run: make workflow-lint
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}

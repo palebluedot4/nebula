@@ -1,0 +1,6 @@
+{
+  "languages": ["typescript"],
+  "commitScopes": [],
+  "ci": true,
+  "postgres": false
+}

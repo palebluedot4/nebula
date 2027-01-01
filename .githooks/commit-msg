@@ -1,0 +1,16 @@
+#!/bin/bash
+#
+# From the template; changes belong there.
+#
+# Checks the message of a commit being made, whose file git passes as $1. Git
+# runs this in the root of the working tree, in a clone where `make setup` has
+# set core.hooksPath. Any exit status but 0 stops the commit.
+
+set -euo pipefail
+
+if [[ ! -x node_modules/.bin/node ]]; then
+  echo "The commit message cannot be checked: the tools are not installed." >&2
+  echo "The maintainer runs: make setup" >&2
+  exit 1
+fi
+exec node_modules/.bin/node scripts/harness/check-commit-msg.ts "$1"

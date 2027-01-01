@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./.oxlintrc.base.json"],
+  "ignorePatterns": [
+    // Copies of what is linted under template/.
+    ".claude/hooks/format.ts",
+    "scripts/harness/**",
+    // Linted with React's rules, in the project that the tests make.
+    "template/src/**",
+    "template/*.config.ts"
+  ]
+}
