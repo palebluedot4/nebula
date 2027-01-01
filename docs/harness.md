@@ -1,0 +1,180 @@
+# Harness
+
+What shapes and checks the work of agents here. It is for whoever changes the
+harness; ordinary work does not need it.
+
+A **guide** steers before the work, and a **sensor** checks after it. Either is
+**computational**, when a program decides, or **inferential**, when a model does
+(<https://martinfowler.com/articles/harness-engineering.html>). The controls are
+grouped by those four kinds, so that a gap shows. Prefer a computational control:
+prose is a request and not a guarantee.
+
+Each control says:
+
+- **Why:** the failure it prevents, and who advises it or that it was the
+  maintainer's decision.
+- **Proof:** how we know that it works: a test, or what was seen and when.
+- **Misses:** what gets past it.
+- **Remove when:** only where something could make it unnecessary.
+
+Detail stays in a comment beside the control. There are no tables here: Prettier
+aligns a table, so changing one cell can change every row.
+
+The controls are those of the template itself, which `make sync` copies from
+`template/`. "The template's tests" are in `tests/`.
+
+## Guides, computational
+
+### Permission rules, in `.claude/settings.json`
+
+- **Why:** An accident that is hard to undo: a secret read, the commit hook
+  skipped. A push asks first. Anthropic advises a deny rule for what must not
+  happen
+- **Proof:** None yet in this project
+- **Misses:** The same act written another way, such as `git -C . push`. The rules
+  match text
+
+### Sandbox, in `.claude/settings.json`
+
+- **Why:** A command that writes or reaches further than its task. `bin/`,
+  `node_modules/` and `.githooks/` are read-only in it, because the hooks run
+  programs from there outside it. Anthropic advises a sandbox
+- **Proof:** Seen on 2027-01-01: writes to `bin/` and `.claude/skills/` were refused,
+  and so were a local port and a request to a host that is not listed
+- **Misses:** File tools, hooks, `git push` and some `gh` commands run outside it. The
+  largest gap is the Stop hook: it runs `make check`, and with it any test or script
+  that Claude wrote, with the user's own rights
+
+### Shared tools in worktrees, in `.claude/settings.json`
+
+- **Why:** Agents that work in parallel, each in a Git worktree that Claude Code makes.
+  Without tools there, nothing can be checked or committed. `symlinkDirectories`, a
+  setting of Claude Code for this, links those of the main checkout
+- **Proof:** The template's tests run the whole gate in a worktree with such links. That
+  Claude Code makes them was read in its documentation, and not tried
+- **Misses:** A worktree made with `git worktree add` has no links. A branch that
+  changes a dependency needs `make setup` in its worktree, which gives it tools of its
+  own, and so does one that needs Terraform's providers or modules
+
+## Guides, inferential
+
+### `AGENTS.md`
+
+- **Why:** An agent that guesses what the code does not show: the boundaries, and
+  where things are explained. Anthropic and OpenAI both advise a short file
+- **Proof:** Only that the paths it names exist (`make harness-check`). Whether it
+  improves the work is not measured
+- **Misses:** A model can ignore any line of it, and nothing notices a sentence
+  that has become false
+- **Remove when:** A line goes once a tool enforces it, or a newer model does the
+  same without it
+
+### Rules, in `.claude/rules/`
+
+- **Why:** Code in a style that the authorities advise against, a change larger
+  than its task, a careless update. Each file holds only what no tool checks, and
+  most load only with the files they are about, so that `AGENTS.md` stays short
+- **Proof:** None. The sources of each rule are in the template's surveys
+- **Misses:** A file written through a shell command does not load its rule
+- **Remove when:** A linter gets the rule
+
+## Sensors, computational
+
+### `make check`
+
+- **Why:** Work called done that is not. One definition of done, the same for a
+  person and an agent, fast enough for every stop. Anthropic advises giving an
+  agent a check that it can run
+- **Proof:** For each check, a file with one mistake must fail, in the template's
+  tests
+- **Misses:** What no check looks at, such as whether a document is true
+
+### Format hook, `.claude/hooks/format.ts`
+
+- **Why:** A mistake found only at the gate, long after the edit that made it.
+  Anthropic advises a hook for what must happen every time
+- **Proof:** The template's tests. `make harness-check` runs it once here
+- **Misses:** A file written by a shell command, which the gate then catches
+
+### Stop hook, `.claude/hooks/stop-check.sh`
+
+- **Why:** An agent that finishes on a red gate. Anthropic's advice, as above
+- **Proof:** The template's tests
+- **Misses:** It reports a failure once per tree and then lets go. A crash or a
+  timeout lets go too. It runs after a commit, not before. It checks the worktree that
+  Claude is in, and not those of its subagents
+
+### Commit message hook, `.githooks/commit-msg`
+
+- **Why:** Commit messages that drift from one format, and lines that credit an AI.
+  The maintainer's decision
+- **Proof:** The template's tests. `make harness-check` runs it twice here
+- **Misses:** A clone where `make setup` has not run, `--no-verify`, and whether
+  the message is true
+
+### Self-check, `scripts/harness/self-check.ts`
+
+- **Why:** Hooks that stopped working without a word, a conflict marker left by an
+  update, a path in `AGENTS.md` that no longer exists
+- **Proof:** The template's tests
+- **Misses:** Whether Claude Code calls the hooks at all
+
+### Database test, `tests/database.sh`
+
+- **Why:** The sample's migrations, schema check and `compose.yaml` need a server, so
+  `make check` skips them
+- **Proof:** Passed on 2027-01-01 against PostgreSQL 18.7 in Docker, on macOS
+- **Misses:** It runs on CI and by hand (`make database-test`), not when Claude stops
+
+### CI, `.github/workflows/ci.yml`
+
+- **Why:** A push that passed only on the machine it came from, or never ran the
+  gate
+- **Proof:** None yet: nothing has been pushed
+- **Misses:** macOS: it runs on Linux only, where Bash accepts syntax that Bash 3.2
+  does not have
+
+### Dependabot, `.github/dependabot.yml`
+
+- **Why:** Actions pinned to a commit that nobody moves
+- **Proof:** None yet: nothing has been pushed
+- **Misses:** npm packages, the tools in `scripts/harness/tools.ts`, and what only
+  `template/` pins: Go modules, and the PostgreSQL image
+
+## Sensors, inferential
+
+### Skill `review-change`, in `.claude/skills/`
+
+- **Why:** What no program can judge: whether the change is what was asked for, and
+  bugs that no test plants
+- **Proof:** Its cases, in `template/.claude/skills/review-change/evals/`: the
+  procedure is followed. Whether it finds more bugs is not measured
+- **Misses:** Claude can forget to use it, although `AGENTS.md` says when, and it
+  chooses the level, which can be too low
+
+### Skill `name-project`, in `.claude/skills/`
+
+- **Why:** A name that is taken, or that promises what the project does not do. The
+  maintainer's decision: names here follow one theme
+- **Proof:** Its cases, in `evals/` beside it: it looks names up and says where the
+  comparison ends. The names themselves are no better
+- **Misses:** Whether a name is good
+- **Remove when:** The model does both unasked
+
+## Keeping it true
+
+- A control is added when a mistake repeats, and removed when its reason is gone.
+- With each new default model, run `/doctor prompt-audit`, which looks for
+  instructions that are outdated or contradict each other, and ask of every guide
+  whether it is still needed. A guide assumes something that a model cannot do,
+  and that goes stale.
+
+## Left out, until
+
+- **A secret scanner:** the first credential.
+- **An agent that cleans up on a schedule:** the same clean-up is asked for a third
+  time, and somebody will read its pull requests. Each run uses up the plan.
+- **Agents that work for hours with nobody watching:** a container or a machine of their
+  own. Until then the Stop hook runs the code they wrote with the user's own rights.
+- **More skills, or subagents, of this repository's own:** the same procedure is asked
+  for a third time.
