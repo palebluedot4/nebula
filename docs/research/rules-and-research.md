@@ -146,7 +146,7 @@ section 1, which also covers edits that are lost with no marker at all.
 
 ## 4. Evidence and staleness
 
-**The link is kept on the survey's side.** A project has no `docs/research/`, so a rule that names its survey would
+**The link is kept on the survey's side.** A project has none of these surveys, so a rule that names its survey would
 hold a broken path. The survey lists the files it decides instead; the header is described in
 [research-lifecycle.md](research-lifecycle.md).
 
@@ -253,7 +253,7 @@ template repository
 ├── docs/research/                 # dated surveys: evidence, no rules
 ├── tests/                         # a project per answer set, with planted mistakes
 └── template/
-    ├── AGENTS.md.jinja            # skeleton: map, pointer, empty "Departures"
+    ├── AGENTS.md.jinja            # skeleton: map, pointers, empty "Departures"
     ├── .oxlintrc.base.json.jinja  # by language
     └── .claude/rules/             # scope, comments, shell; by answer: the languages
 
@@ -274,6 +274,10 @@ The pointer in the skeleton, which must stay true for years without an update:
 anyone writing through a shell command, reads the matching file first. Files that say so in
 their first line belong to the template: do not edit them. To depart from a rule, list its ID and the reason under Departures, which wins.
 ```
+
+A second pointer, under "Research", names the folder of surveys by its address on GitHub, and says where research of
+the project's own goes. Work on a rule needs neither. Without them, though, no file that an agent reads for
+every task says that a question may be answered here.
 
 ## 8. The best argument against it
 
