@@ -166,6 +166,13 @@ calls. ruff says of `S603`: "Prone to false positives".
 `@override` too) and `reportUnnecessaryTypeIgnoreComment` (stale exceptions go). `enableTypeIgnoreComments = false`
 leaves one syntax for exceptions, and `PGH003` makes it name its rule.
 
+**A project's exceptions.** `extend` takes the template's rules in, and the project's `ignore` and
+`extend-per-file-ignores` add to them. Its `select` would replace the template's `select` and `ignore` both, and its
+`per-file-ignores` the template's (ran, ruff 0.17.8). In pyright, "Top-level keys within this configuration
+overwrite top-level keys in the base configuration"
+([docs](https://github.com/microsoft/pyright/blob/main/docs/configuration.md)), and each check is such a key (ran for
+`reportImplicitOverride`, pyright 1.1.414).
+
 **pytest.** `strict = true` is [new in 9.0](https://docs.pytest.org/en/stable/explanation/goodpractices.html#using-pytest-s-strict-mode) and covers markers, config keys, duplicate test IDs and `xfail`. pytest
 recommends it only with a pinned version, which the template has, and `importlib` mode "for new projects".
 

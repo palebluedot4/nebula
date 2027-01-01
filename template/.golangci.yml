@@ -3,6 +3,9 @@ version: "2"
 
 # An allowlist, never `default: all`: a release that adds linters must not turn a green gate red.
 linters:
+  # This project's exceptions replace the examples here, each with its reason.
+  # disable:
+  #   - godot # a whole linter
   default: standard
   enable:
     - bodyclose # bugs; silent where there is nothing to check
@@ -33,6 +36,11 @@ linters:
     - usetesting
     # This project's own linters go below this line.
   exclusions:
+    # rules:
+    #   - path: ^examples/ # a linter, in one directory
+    #     linters: [unused]
+    #   - linters: [revive] # one message of a linter
+    #     text: "^exported:"
     warn-unused: true
   settings:
     depguard:

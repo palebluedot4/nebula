@@ -139,6 +139,9 @@ what the project needs, then run `make setup` and `make check`.
 
 `copier.yml` has the exact list.
 
+A project can turn off a check that does not fit it, and an update keeps that. Its
+`AGENTS.md` says in which file.
+
 ## Documentation
 
 - [docs/research/](docs/research/): why things are as they are. One survey per

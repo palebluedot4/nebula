@@ -1,4 +1,6 @@
-# From the template; changes belong there, and exceptions in pyproject.toml.
+# From the template; changes belong there, and exceptions in pyproject.toml,
+# as `ignore` or `extend-per-file-ignores` under [tool.ruff.lint]. There `select`
+# and `per-file-ignores` would replace the lists below.
 cache-dir = ".cache/ruff"
 # Prettier owns Markdown; ruff would format its code blocks too.
 extend-exclude = ["*.md"]
