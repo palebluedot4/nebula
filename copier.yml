@@ -80,6 +80,9 @@ _exclude:
   # Tests of the skills themselves, which only this repository runs.
   - /.claude/skills/*/evals
   # Only for some answers.
+  # A question added after v0.1.4 needs its default here: an update also uses this
+  # list with the old answers.
+  - "{% if not stop_hook | default(true) %}/.claude/hooks/stop-check.sh{% endif %}"
   - "{% if license == 'none' %}/LICENSE{% endif %}"
   - "{% if not public %}/SECURITY.md{% endif %}"
   - "{% if not ci %}/.github{% endif %}"
@@ -210,6 +213,11 @@ allowed_domains:
   default: []
   validator: >-
     {% from "includes/list.jinja" import problem %}{{ problem(allowed_domains, "[example.com]") }}
+
+stop_hook:
+  type: bool
+  help: Run `make check` each time Claude stops? Say no if you write code beside Claude. Then it runs only when somebody asks, or in CI
+  default: true
 
 scale:
   type: str

@@ -1,8 +1,9 @@
 # One entry point for every check. From the template; changes belong there, and
 # this project's own targets in project.mk.
 #
-# `make check` is the definition of done. It is fast and offline, so it runs
-# every time Claude stops, and it installs nothing: `make setup` does.
+# `make check` is the definition of done. It is fast and offline{{ ", so it runs
+# every time Claude stops, and it" if stop_hook else ", and it
+#" }} installs nothing: `make setup` does.
 #
 # macOS ships GNU Make 3.81, which ignores .SHELLFLAGS and .ONESHELL, so a
 # recipe line is one command and logic goes in scripts/.

@@ -25,7 +25,7 @@ credentials.
    `project.mk` add `PLUGIN_UNIX_SOCKET_DIR=<directory>` to `TF_ENV`. If that
    does not work, only CI and a person can run the check.
 6. Keep the account's credentials off this machine, or let a person log in for one
-   command. The check that runs when Claude stops is outside the sandbox.
+   command. A check that runs when Claude stops is outside the sandbox.
 
 Before the first deployment, decide where the state is kept, and let CI apply a
 plan that a person has approved.

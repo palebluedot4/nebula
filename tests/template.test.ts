@@ -90,6 +90,22 @@ test("the two lists of files that are written once agree", () => {
   assert.deepEqual(excluded, setting("_skip_if_exists"));
 });
 
+// To make a project as it was, an update takes this list with the old answers,
+// and an undefined name stops it.
+test("a question newer than v0.1.4 has a default in _exclude", () => {
+  const old =
+    /^(ci|is_new|languages|license|package_name|postgres|public|react|_copier_operation)$/;
+  const names = Object.keys(questions()).filter((name) => !old.test(name));
+  const without = setting("_exclude").filter((line) =>
+    names.some(
+      (name) =>
+        new RegExp(`\\b${name}\\b`).test(line) &&
+        !line.includes(`${name} | default(`),
+    ),
+  );
+  assert.deepEqual(without, []);
+});
+
 test("a file that is not written once says who owns it", () => {
   // JSON has no comments, and these say it in other words or are too small.
   const silent = new Set([
@@ -467,6 +483,14 @@ test("the sandbox opens what the answers say, and nothing else", () => {
     allowLocalBinding: true,
     allowedDomains: ["example.com"],
   });
+});
+
+test("a project without the Stop hook does not speak of one", () => {
+  const stop = /stop-check|Stop hook|"Stop"|Claude stops/;
+  for (const path of files(rendered("node")))
+    assert.doesNotMatch(read(rendered("node"), path), stop, path);
+  for (const path of ["AGENTS.md", "docs/harness.md", ".claude/settings.json"])
+    assert.match(read(rendered("plain"), path), stop, path);
 });
 
 /** Says whether a text has all lines of another one, in the same order. */
