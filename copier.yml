@@ -284,7 +284,19 @@ _message_after_copy: |
   Files that were already here and are the project's own are unchanged. To
   package.json{{ ", go.mod" if 'go' in languages }}{{ ", pyproject.toml" if 'python' in languages }}{{ ", tsconfig.json" if 'typescript' in languages }}, add what the template's has:
   make a new project with the same answers elsewhere, and compare.
+  {% if postgres %}
+
+  If sqlc.yaml was already here, it lacks the template's rules, and `make check` says
+  nothing about that. From a new project, copy the block `rules` at the end, and the
+  line `rules` of an entry into each of yours. Also take
+  internal/postgres/schema_check.sql and the test that runs it.
   {% endif %}
+  {% endif %}
+
+  If files were already here, the template's have replaced those that you let Copier
+  overwrite. Put your own lines back where the file's comments say that the project's
+  go, from `git diff`, .gitignore first: without them, a private file can be committed.
+  Then read `git status` before you add anything. The others are .prettierignore{{ " and .golangci.yml" if 'go' in languages }}.
 
   The format hook reads Prettier's options only from .prettierrc.yaml. If the project
   has them in another file, such as .prettierrc or package.json, move them there, as its

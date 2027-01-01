@@ -493,6 +493,33 @@ test("a project without the Stop hook does not speak of one", () => {
     assert.match(read(rendered("plain"), path), stop, path);
 });
 
+// What Copier cannot do for a project that had files of its own.
+test.for([
+  ["postgres", "false", [/\.gitignore first/, /\.golangci/, /schema_check/]],
+  ["plain", "false", [/\.gitignore first/]],
+  ["postgres", "true", [/\.gitignore first/, /\.golangci/]],
+  ["react", "true", [/\.gitignore first/, /oxlint\.config\.ts/]],
+] as const)(
+  "the message after a copy of %s with is_new=%s",
+  ([name, isNew, says], t) => {
+    const s = new Scratch(t);
+    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+      "copy",
+      "--defaults",
+      "--data-file",
+      join(root, `tests/answers/${name}.yml`),
+      "--data",
+      `is_new=${isNew}`,
+      rendered("template"),
+      s.dir,
+    ]);
+    assert.equal(status, 0, stderr);
+    for (const pattern of says) assert.match(stderr, pattern);
+    if (isNew === "true") assert.doesNotMatch(stderr, /You chose no sample/);
+    if (name === "plain") assert.doesNotMatch(stderr, /sqlc|golangci|oxlint/);
+  },
+);
+
 /** Says whether a text has all lines of another one, in the same order. */
 function holdsInOrder(text: string, part: string): boolean {
   const lines = text.split("\n");
