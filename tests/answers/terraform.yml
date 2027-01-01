@@ -1,0 +1,5 @@
+# Terraform alone.
+project_name: sample-terraform
+description: A Terraform root module for tests
+languages: [terraform]
+public: true

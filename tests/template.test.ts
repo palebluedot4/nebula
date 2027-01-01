@@ -1,0 +1,447 @@
+// What the template makes from its answers, beyond what the gate checks.
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "vitest";
+import { get } from "../template/scripts/harness/config.ts";
+import { rendered, root, samples, Scratch, template } from "./support.ts";
+
+const read = (...path: string[]) => readFileSync(join(...path), "utf8");
+
+/** Returns the files under a directory, by path from it. */
+function files(directory: string): string[] {
+  return readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) =>
+      join(entry.parentPath, entry.name).slice(directory.length + 1),
+    );
+}
+
+/** Returns what copier.yml holds. */
+function questions(): object {
+  const { stdout } = spawnSync(
+    join(root, ".venv/bin/python"),
+    [
+      "-Ic",
+      "import json, sys, yaml; print(json.dumps(yaml.safe_load(sys.stdin)))",
+    ],
+    { encoding: "utf8", input: read(root, "copier.yml") },
+  );
+  const settings: unknown = JSON.parse(stdout);
+  assert.ok(typeof settings === "object" && settings !== null);
+  return settings;
+}
+
+/** Returns the list under a key of copier.yml. */
+function setting(key: string): string[] {
+  const list = get(questions(), key);
+  assert.ok(Array.isArray(list));
+  return list.map(String);
+}
+
+/** Returns a test for the paths that an update leaves to the project. */
+function projectsOwn(): (path: string) => boolean {
+  const once = setting("_skip_if_exists").map((path) => path.slice(1));
+  return (path) =>
+    once.some((own) => path === own || path.startsWith(`${own}/`));
+}
+
+test("every file of the template is in some sample", () => {
+  const made = new Set(samples.flatMap((name) => files(rendered(name))));
+  const unused = files(template)
+    .filter((path) => !path.includes("/evals/"))
+    .map((path) =>
+      path
+        .replace(/\.jinja$/, "")
+        .replace("{{ package_name }}", "sample_python")
+        .replace("{{ _copier_conf.answers_file }}", ".copier-answers.yml"),
+    )
+    .filter((path) => !made.has(path));
+  assert.deepEqual(unused, []);
+});
+
+test("no project gets the tests of a skill", () => {
+  assert.ok(files(template).some((path) => path.includes("/evals/")));
+  const got = files(rendered("all")).filter((path) => path.includes("/evals/"));
+  assert.deepEqual(got, []);
+});
+
+test("no sample holds what Jinja left behind", () => {
+  for (const name of samples)
+    for (const path of files(rendered(name))) {
+      const text = read(rendered(name), path);
+      // Go's own templates have no space after the braces.
+      assert.doesNotMatch(text, /\{%|%\}|(?<!\$)\{\{ |\{#/, `${name}: ${path}`);
+      // An undefined name after GitHub's dollar sign leaves only the sign.
+      assert.doesNotMatch(text, /: \$$/m, `${name}: ${path}`);
+    }
+});
+
+// `_skip_if_exists` keeps such a file when the template is first applied, and
+// `_exclude` when it is updated; a file in one list only would be overwritten
+// or come back.
+test("the two lists of files that are written once agree", () => {
+  const start = "{% if _copier_operation == 'update' %}";
+  const excluded = setting("_exclude")
+    .filter((line) => line.startsWith(start))
+    .map((line) => line.slice(start.length).replace("{% endif %}", ""));
+  assert.deepEqual(excluded, setting("_skip_if_exists"));
+});
+
+test("a file that is not written once says who owns it", () => {
+  // JSON has no comments, and these say it in other words or are too small.
+  const silent = new Set([
+    ".claude/settings.json",
+    "scripts/harness/config.json",
+    ".copier-answers.yml",
+    ".editorconfig",
+    ".gitignore",
+    ".markdownlint-cli2.jsonc",
+    ".markdownlint.jsonc",
+    ".prettierignore",
+    ".shellcheckrc",
+    "pnpm-workspace.yaml",
+  ]);
+  const isOwn = projectsOwn();
+  for (const path of files(rendered("all"))) {
+    if (silent.has(path) || isOwn(path)) continue;
+    assert.match(
+      read(rendered("all"), path),
+      /[Ff]rom the template|belongs to the\s+template/,
+      path,
+    );
+  }
+});
+
+// The update script cannot read copier.yml, so it has a pattern of its own.
+test("the update script knows what is sample code", () => {
+  const paths = setting("_exclude").flatMap(
+    (line) =>
+      /^\{% if not is_new %\}\/(.*)\{% endif %\}$/.exec(line)?.[1] ?? [],
+  );
+  const script = read(template, "scripts/harness/template-update.ts");
+  const pattern = /^const sample = \/(.*)\/;$/m.exec(script)?.[1];
+  assert.ok(paths.length > 0 && pattern !== undefined);
+  const sample = new RegExp(pattern);
+  const found = files(rendered("all")).filter((path) => sample.test(path));
+  const wanted = files(rendered("all")).filter((path) =>
+    paths.some((own) => path === own || path.startsWith(`${own}/`)),
+  );
+  assert.deepEqual(found, wanted);
+});
+
+test("git ignores a saved Terraform plan", (t) => {
+  const s = new Scratch(t);
+  s.write(".gitignore", read(rendered("terraform"), ".gitignore"));
+  const plans = ["tfplan", "infra/tfplan", "infra/prod.tfplan"];
+  assert.equal(s.git("check-ignore", ...plans), plans.join("\n"));
+});
+
+test("versions here and in the template are the same", () => {
+  const here: unknown = JSON.parse(read(root, "package.json"));
+  const inTemplate: unknown = JSON.parse(read(rendered("all"), "package.json"));
+  for (const key of ["packageManager", "devEngines"])
+    assert.deepEqual(get(inTemplate, key), get(here, key));
+  const packages = {
+    ...Object(get(inTemplate, "dependencies")),
+    ...Object(get(inTemplate, "devDependencies")),
+  };
+  assert.deepEqual(packages, get(here, "devDependencies"));
+
+  const python = (...path: string[]) =>
+    /^dev = (\[.*\])$/m.exec(read(...path, "pyproject.toml"))?.[1];
+  assert.ok(python(root));
+  assert.equal(python(rendered("all")), python(root));
+  assert.equal(
+    read(rendered("all"), ".python-version"),
+    read(root, ".python-version"),
+  );
+
+  const workflow = (...path: string[]) =>
+    read(...path, ".github/workflows/ci.yml");
+  const go = /^go (.*)$/m.exec(read(rendered("go"), "go.mod"))?.[1];
+  const known = `${workflow(rendered("go"))}${workflow(rendered("python"))}
+          go-version: "${go}"`.split("\n");
+  for (const line of workflow(root).split("\n"))
+    if (/uses:|version:/.test(line)) assert.ok(known.includes(line), line);
+
+  const copier = /copier==([\d.]+)/.exec(read(root, "pyproject.toml"))?.[1];
+  const makefile = read(rendered("react"), "Makefile");
+  const update = read(template, "scripts/harness/template-update.ts");
+  assert.ok(copier);
+  assert.ok(makefile.includes(`copier@${copier} `));
+  assert.ok(update.includes(`copier@${copier}"`));
+});
+
+test.for([
+  "go.mod",
+  "requirements.txt",
+  "main.tf",
+  "infra/main.tf",
+  "src/app/main.py",
+])("a project that has %s gets no sample code", (own, t) => {
+  const s = new Scratch(t);
+  s.write(own, "module example.com/a\n");
+  const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+    "copy",
+    "--quiet",
+    "--defaults",
+    "--data-file",
+    join(root, "tests/answers/all.yml"),
+    rendered("template"),
+    s.dir,
+  ]);
+  assert.equal(status, 0, stderr);
+  assert.equal(s.read(own), "module example.com/a\n");
+  for (const path of ["main.go", "internal", "src", "tests", "infra"]) {
+    assert.ok(existsSync(join(rendered("all"), path)), path);
+    const got = existsSync(join(s.dir, path)) ? files(join(s.dir, path)) : [];
+    assert.deepEqual(
+      got.filter((file) => join(path, file) !== own),
+      [],
+    );
+  }
+});
+
+const refused: Record<string, [answer: string, says: RegExp]> = {
+  "a rule that is not in a list": [
+    'extra_permissions={allow: "Bash(x)"}',
+    /as a list of strings/,
+  ],
+  "a rule that is not a string": [
+    "extra_permissions={deny: [1]}",
+    /as a list of strings/,
+  ],
+  "a misspelled kind of rule": [
+    "extra_permissions={alow: []}",
+    /only the keys/,
+  ],
+  "a scope that is not a string": ["commit_scopes=[1]", /Write a list/],
+  "a name that ends in a separator": [
+    "project_name=foo-",
+    /letter or digit at both ends/,
+  ],
+  "a Python package named like a number": [
+    "package_name=12factor",
+    /start with a letter/,
+  ],
+  "a Python package with a hyphen": [
+    "package_name=a-b",
+    /Use lowercase letters, digits/,
+  ],
+  "a Python package with a capital": ["package_name=Acme", /Use lowercase/],
+  "a Python package named like a keyword": ["package_name=lambda", /a keyword/],
+  "a Python package named like a standard module": [
+    "package_name=platform",
+    /a standard module/,
+  ],
+};
+for (const [name, [answer, says]] of Object.entries(refused))
+  test(`refuses ${name}`, (t) => {
+    const s = new Scratch(t);
+    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+      "copy",
+      "--quiet",
+      "--defaults",
+      "--data-file",
+      join(root, "tests/answers/python.yml"),
+      "--data",
+      answer,
+      rendered("template"),
+      s.dir,
+    ]);
+    assert.notEqual(status, 0, "the answer passed");
+    assert.match(stderr, says);
+  });
+
+// CI starts from nothing, so Terraform itself has to be there first.
+test("make tools installs the modules and providers after Terraform", (t) => {
+  const s = new Scratch(t);
+  cpSync(rendered("terraform"), s.dir, { recursive: true });
+  const commands = () => s.run("make", ["--silent", "-n", "tools"]).stdout;
+  assert.match(
+    commands(),
+    /tools\.ts install\n[^]*terraform -chdir=infra init/,
+  );
+  s.run("rm", ["-r", "infra"]);
+  assert.doesNotMatch(commands(), /init/);
+});
+
+test("the names that a Python package cannot have are this Python's", () => {
+  const s = spawnSync(
+    join(root, ".venv/bin/python"),
+    [
+      "-Ic",
+      "import jinja2, keyword, sys\n" +
+        "env = jinja2.Environment(loader=jinja2.FileSystemLoader('.'))\n" +
+        "taken = env.get_template('includes/python.jinja').module.taken\n" +
+        "names = {*keyword.kwlist, *sys.stdlib_module_names}\n" +
+        "want = {n for n in names if n.islower() and n[0] != '_'}\n" +
+        "print(sorted(want ^ set(taken)))",
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  assert.equal(s.stdout, "[]\n", s.stderr);
+});
+
+// As the README says to apply the template to a project that exists.
+for (const [directory, name] of [
+  ["my-tool", "my-tool"],
+  ["My App_", "my-app"],
+  ["專案", "my-project"],
+] as const)
+  test(`the default name in the directory ${directory} is ${name}`, (t) => {
+    const s = new Scratch(t);
+    s.write(`${directory}/README.md`, "");
+    const { status, stderr } = s.run("sh", [
+      "-c",
+      'cd "$1" && "$2" copy --quiet --defaults --data description=A "$3" .',
+      "sh",
+      directory,
+      join(root, ".venv/bin/copier"),
+      rendered("template"),
+    ]);
+    assert.equal(status, 0, stderr);
+    const answers = s.read(`${directory}/.copier-answers.yml`);
+    assert.match(answers, new RegExp(`^project_name: ${name}$`, "m"));
+    assert.match(answers, /^is_new: true$/m);
+  });
+
+// The second starts like the sample files of TypeScript, src/greeting*.ts.
+const packages: Record<string, string> = {
+  "my-tool": "my_tool",
+  "greeting-bot": "greeting_bot",
+  "a-.b": "a_b",
+  "12factor": "app",
+  lambda: "app",
+  "py-compile": "app",
+};
+for (const [project, name] of Object.entries(packages))
+  test(`the Python package of ${project} is ${name}`, (t) => {
+    const s = new Scratch(t);
+    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+      "copy",
+      "--quiet",
+      "--defaults",
+      "--data-file",
+      join(root, "tests/answers/python.yml"),
+      "--data",
+      `project_name=${project}`,
+      rendered("template"),
+      s.dir,
+    ]);
+    assert.equal(status, 0, stderr);
+    assert.ok(existsSync(join(s.dir, "src", name, "greeting.py")));
+    assert.ok(s.read("pyproject.toml").includes(`\nmodule-name = "${name}"\n`));
+  });
+
+// The other tests pass --defaults or --data, which Copier checks elsewhere.
+test("Copier asks again for a package name that Python cannot import", (t) => {
+  const s = new Scratch(t);
+  const { status, stderr } = s.run(join(root, ".venv/bin/python"), [
+    "-Ic",
+    `
+import sys, copier, yaml
+from prompt_toolkit.application import create_app_session
+from prompt_toolkit.input import create_pipe_input
+from prompt_toolkit.output import DummyOutput
+
+template, answers, directory = sys.argv[1:]
+with open(answers) as file:
+    data = {k: v for k, v in yaml.safe_load(file).items() if k[0] != "_"}
+del data["package_name"]
+clear_line = "\\x15"
+with create_pipe_input() as keys, create_app_session(keys, DummyOutput()):
+    keys.send_text(f"{clear_line}lambda\\r{clear_line}acme\\r")
+    copier.run_copy(template, directory, data, quiet=True)
+`,
+    rendered("template"),
+    join(rendered("python"), ".copier-answers.yml"),
+    s.dir,
+  ]);
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(readdirSync(join(s.dir, "src")), ["acme"]);
+});
+
+// At the prompt, Copier checks no answer to a question of these kinds.
+test("no yes-or-no or single-choice question has a validator", () => {
+  const unchecked = Object.entries(questions())
+    .filter(([key]) => !key.startsWith("_"))
+    .filter(
+      ([, question]) =>
+        get(question, "type") === "bool" ||
+        (get(question, "choices") !== undefined &&
+          get(question, "multiselect") !== true),
+    );
+  assert.ok(unchecked.length > 0);
+  for (const [name, question] of unchecked)
+    assert.equal(get(question, "validator"), undefined, name);
+});
+
+const agents = (name: string) => read(rendered(name), "AGENTS.md");
+
+test("AGENTS.md follows the answers", () => {
+  assert.match(agents("react"), /Scale:\*\* One maintainer/);
+  assert.doesNotMatch(agents("node"), /Scale/);
+  assert.match(agents("react"), /repository is public/);
+  assert.doesNotMatch(agents("node"), /public/);
+  assert.match(agents("node"), /scopes or none: `api`, `web`\./);
+  assert.match(agents("react"), /without a scope/);
+});
+
+test("a private project without a license has no license and no policy", () => {
+  for (const file of ["LICENSE", "SECURITY.md", ".github"]) {
+    assert.ok(existsSync(join(rendered("react"), file)), file);
+    assert.ok(!existsSync(join(rendered("node"), file)), file);
+  }
+});
+
+test("a project's own permission rules join the template's", () => {
+  const settings: unknown = JSON.parse(
+    read(rendered("node"), ".claude/settings.json"),
+  );
+  const permissions = get(settings, "permissions");
+  assert.deepEqual(get(permissions, "allow"), ["Bash(make check)"]);
+  assert.deepEqual(get(permissions, "ask"), [
+    "Bash(git push *)",
+    "Bash(gh pr merge *)",
+    "Bash(make deploy *)",
+  ]);
+  assert.deepEqual(get(get(settings, "sandbox"), "network"), {
+    allowLocalBinding: true,
+  });
+});
+
+/** Says whether a text has all lines of another one, in the same order. */
+function holdsInOrder(text: string, part: string): boolean {
+  const lines = text.split("\n");
+  let next = 0;
+  return part.split("\n").every((line) => {
+    next = lines.indexOf(line, next) + 1;
+    return next > 0;
+  });
+}
+
+// `make sync` leaves these alone: they also have lines of this repository's own.
+const extended = new Set([
+  ".gitignore",
+  ".github/dependabot.yml",
+  ".github/workflows/ci.yml",
+]);
+
+test("this repository's shared files are the template's", () => {
+  const isOwn = projectsOwn();
+  const different = files(rendered("nebula"))
+    .filter((path) => path !== ".copier-answers.yml")
+    .filter((path) => !isOwn(path))
+    .filter((path) => {
+      if (!existsSync(join(root, path))) return true;
+      const shared = read(rendered("nebula"), path);
+      return extended.has(path)
+        ? !holdsInOrder(read(root, path), shared)
+        : read(root, path) !== shared;
+    });
+  assert.deepEqual(different, [], "run: make sync");
+});

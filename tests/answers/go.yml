@@ -1,0 +1,5 @@
+# A Go program.
+project_name: sample-go
+description: A small Go program for tests
+languages: [go]
+public: true

@@ -1,0 +1,6 @@
+# A Go program with a database.
+project_name: sample-postgres
+description: A small Go program with a database for tests
+languages: [go]
+postgres: true
+public: true

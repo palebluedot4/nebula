@@ -1,0 +1,12 @@
+# TypeScript without React, with the answers that the other samples leave out.
+project_name: sample-tool
+description: A small tool for tests
+name_origin: Named after a sample.
+languages: [typescript]
+react: false
+local_ports: true
+public: false
+license: none
+ci: false
+commit_scopes: [api, web]
+extra_permissions: { allow: ["Bash(make check)"], ask: ["Bash(make deploy *)"] }

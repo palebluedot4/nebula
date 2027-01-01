@@ -1,0 +1,5 @@
+# A Python package.
+project_name: sample-python
+description: A small Python package for tests
+languages: [python]
+public: true

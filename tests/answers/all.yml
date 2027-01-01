@@ -1,0 +1,6 @@
+# Every language at once, private and without CI.
+project_name: sample-all
+description: A project for tests in every language
+languages: [go, python, typescript, terraform]
+react: true
+ci: false

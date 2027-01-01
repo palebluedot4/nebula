@@ -1,0 +1,7 @@
+# A public React site.
+project_name: sample-site
+description: A small site for tests with 中文 and "quotes" in it
+languages: [typescript]
+react: true
+scale: One maintainer, a few users, no uptime promise.
+public: true
