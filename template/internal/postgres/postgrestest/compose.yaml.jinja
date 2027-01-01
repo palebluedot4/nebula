@@ -1,0 +1,24 @@
+# The PostgreSQL that `make db` starts for the tests, on CI too.
+name: {{ project_name | replace(".", "-") }}-test
+
+services:
+  postgres:
+    # The tag says which release; the digest is what is pulled.
+    image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    # The tests need no data that survives a crash.
+    command: ["postgres", "-c", "fsync=off", "-c", "max_connections=300"]
+    environment:
+      # Reachable from this machine only, and it holds only test data, so there
+      # is no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      # Not 5432, where a server of the machine's own may listen.
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      # Over TCP: the server that initializes the directory first listens only
+      # on its socket.
+      test:
+        ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+      interval: 1s
+      timeout: 5s
+      retries: 30

@@ -1,0 +1,55 @@
+# {{ project_name }}
+
+{{ description }}.
+{% if public %}
+
+Personal project. Issues are welcome; pull requests are not expected.
+{% endif %}
+
+<!-- Before the first push: what problem this solves and for whom, in 1 to 3
+sentences. -->
+
+## Usage
+
+<!-- The commonest task as commands that can be pasted, with what they print. A
+picture or a diagram if it says more than the text. -->
+
+## Development
+
+You need [pnpm](https://pnpm.io/installation), {{ "[Go](https://go.dev/dl/), " if 'go' in languages }}{{ "[uv](https://docs.astral.sh/uv/), " if 'python' in languages }}{{ "[Docker](https://docs.docker.com/get-started/get-docker/) for the tests that need PostgreSQL, " if postgres }}{{ "unzip, " if 'terraform' in languages }}Make and Git; `make setup`
+downloads the rest at pinned versions.{{ " `make template-update` and `make outdated` also need [uv](https://docs.astral.sh/uv/)." if 'python' not in languages }}
+
+```sh
+make setup
+{% if postgres %}
+make db      # prints the variable to export for the tests
+{% endif %}
+make check
+```
+
+Conventions are in [AGENTS.md](AGENTS.md). Three things to know before you use
+Claude Code here:
+
+- Its sandbox is required, so it needs macOS, WSL2, or Linux with `bubblewrap`
+  and `socat`.
+- You run `make setup` and `make template-update` yourself: they need the network
+  and write files that the sandbox protects.
+- The check that runs when Claude stops is outside the sandbox, like every hook.
+
+The reviews that `AGENTS.md` asks for are better with the
+[mattpocock-skills](https://github.com/mattpocock/skills) plugin, and work
+without it.
+{% if name_origin %}
+
+## About the name
+
+{{ name_origin }}
+{% endif %}
+
+## License
+
+{% if license == 'none' %}
+All rights reserved.
+{% else %}
+[{{ license }}](LICENSE)
+{% endif %}

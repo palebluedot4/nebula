@@ -1,0 +1,79 @@
+# From the template; changes belong there. A job of this project's own goes in
+# another file.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+{% raw -%}
+# A new push to a pull request replaces its older run. Each commit on main has
+# a group of its own, so none is canceled or left unchecked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+{% endraw %}
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # The whole history, for the commit messages.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+{% if 'go' in languages %}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: "**/go.sum"
+{% endif %}
+{% if 'python' in languages %}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+{% endif %}
+
+      - run: make tools
+{% if postgres %}
+      - run: make db
+{% endif %}
+      - run: make check
+{% if postgres %}
+        env:
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5433/postgres?sslmode=disable
+{% endif %}
+{% if 'go' in languages %}
+      # Here and not in `make check`, which is offline.
+      - run: make govulncheck
+{% endif %}
+{# trim_blocks skips an opening raw tag, so it leaves the blank line here. #}
+{% raw %}
+      # Untrusted text goes through the environment, never into the shell.
+      - name: Check the commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: >-
+          node_modules/.bin/node scripts/harness/check-commit-msg.ts
+          --range "$BASE" "$HEAD"
+
+      # The audits that ask GitHub. Only this step sees the token.
+      - run: make workflow-lint
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
+{% endraw %}

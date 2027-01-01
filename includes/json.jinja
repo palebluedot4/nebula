@@ -1,0 +1,15 @@
+{# Writes a list as Prettier does: on one line if it fits in 80 characters,
+   otherwise one item a line. `after` is what follows, such as a comma. #}
+{% macro array(key, items, indent, after="") %}
+{% set start = " " * indent ~ '"' ~ key ~ '": [' %}
+{% set line = start ~ (items | map("to_json") | join(", ")) ~ "]" ~ after %}
+{% if line | length <= 80 %}
+{{ line }}
+{%- else %}
+{{ start }}
+{% for item in items %}
+{{ " " * (indent + 2) }}{{ item | to_json }}{{ "" if loop.last else "," }}
+{% endfor %}
+{{ " " * indent }}]{{ after }}
+{%- endif %}
+{% endmacro %}

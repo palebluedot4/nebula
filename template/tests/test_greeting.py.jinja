@@ -1,0 +1,10 @@
+import pytest
+
+from {{ package_name }}.greeting import greet
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"), [("Ada", "Hello, Ada"), ("", "Hello, you")]
+)
+def test_greets_by_name(name: str, expected: str) -> None:
+    assert greet(name) == expected

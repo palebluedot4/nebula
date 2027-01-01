@@ -1,0 +1,21 @@
+{% if react %}
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+{% else %}
+{
+  // Run by Node.js itself, which strips types and checks none.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.cache/tsconfig.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "module": "nodenext"
+  },
+  "include": ["src", "*.config.ts"]
+}
+{% endif %}

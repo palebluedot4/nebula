@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The template's rules. This project's own rules and exceptions go here.
+  "extends": ["./.oxlintrc.base.json"],
+  // The shared harness is linted in the template.
+  "ignorePatterns": [".claude/hooks/format.ts", "scripts/harness/**"]
+}

@@ -1,0 +1,284 @@
+# One entry point for every check. From the template; changes belong there, and
+# this project's own targets in project.mk.
+#
+# `make check` is the definition of done. It is fast and offline, so it runs
+# every time Claude stops, and it installs nothing: `make setup` does.
+#
+# macOS ships GNU Make 3.81, which ignores .SHELLFLAGS and .ONESHELL, so a
+# recipe line is one command and logic goes in scripts/.
+
+SHELL := /bin/bash
+
+# The pinned tools, called directly: `pnpm run` may try to repair the install
+# first, which the agent sandbox refuses.
+NODE := node_modules/.bin/node
+# These find no files themselves: on-files.sh says why.
+ON_FILES := scripts/harness/on-files.sh
+PRETTIER := $(ON_FILES) -- node_modules/.bin/prettier --log-level warn --ignore-unknown
+SHELL_FILES := $(ON_FILES) '*.sh' '.githooks/*'
+# A colon makes markdownlint take a name as it is, not as a pattern.
+MARKDOWNLINT := $(ON_FILES) --prefix=: '*.md' -- node_modules/.bin/markdownlint-cli2 --no-globs
+{% if 'typescript' in languages %}
+# One configuration for the whole project, as in the format hook.
+OXLINT := node_modules/.bin/oxlint --disable-nested-config
+# --configLoader native: the default one writes into node_modules.
+VITEST := node_modules/.bin/vitest --configLoader native
+{% endif %}
+{% if 'go' in languages %}
+GOLANGCI_LINT := bin/golangci-lint
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+{% endif %}
+{% if postgres %}
+SQLC := bin/sqlc
+
+# The PostgreSQL for the tests, unless the variable names another one.
+DB_COMPOSE := docker compose --file internal/postgres/postgrestest/compose.yaml
+DB_URL := postgres://postgres@127.0.0.1:5433/postgres?sslmode=disable
+DB_VARIABLE := TEST_DATABASE_URL
+{% endif %}
+{% if 'terraform' in languages %}
+# Without this shell's variables and logins: `terraform test` creates real
+# infrastructure when a test lacks a mock_provider and it finds credentials.
+TF_ENV := HOME=/nonexistent CHECKPOINT_DISABLE=1
+TERRAFORM = env -i TMPDIR="$${TMPDIR:-/tmp}" $(TF_ENV) bin/terraform
+{% endif %}
+{% if 'python' in languages %}
+RUFF := .venv/bin/ruff
+# PYTHONPATH, since the .venv of a linked worktree is the main checkout's, and so
+# has the package from there.
+PYTEST := PYTHONPATH=src .venv/bin/python -m pytest --quiet
+{% endif %}
+
+# The parts of `make check`. project.mk may add to them.
+CHECKS := format-check markdown-lint shell-lint
+{% if languages %}
+CHECKS += lint test
+{% endif %}
+{% if 'typescript' in languages or 'python' in languages %}
+CHECKS += typecheck
+{% endif %}
+{% if react %}
+CHECKS += build
+{% endif %}
+{% if postgres %}
+CHECKS += sqlc-check
+{% endif %}
+{% if ci %}
+CHECKS += workflow-lint
+{% endif %}
+CHECKS += harness-check
+
+.DEFAULT_GOAL := help
+
+include project.mk
+
+.PHONY: help
+help: ## Show the targets
+	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+.PHONY: setup
+setup: tools hooks ## Once per clone, and after a pin changes: tools and git hooks
+
+.PHONY: tools
+tools: unshare ## Install the pinned tools (network)
+	pnpm install
+{% if 'python' in languages %}
+	uv sync $(if $(CI),--locked)
+{% endif %}
+{% if 'go' in languages %}
+	go mod download
+	@# What the same command in `lint` reads offline: also the tests of dependencies.
+	go mod tidy -diff >/dev/null || true
+{% endif %}
+	$(NODE) scripts/harness/tools.ts install
+{% if 'terraform' in languages %}
+	@# The modules and the providers, without which `validate` fails.
+	$(if $(wildcard infra/*.tf),bin/terraform -chdir=infra init -backend=false -input=false -lockfile=readonly)
+{% endif %}
+
+# A worktree that Claude Code makes has links to the main checkout's tools. An
+# installation would change those, so it starts with directories of its own.
+.PHONY: unshare
+unshare:
+	find . -maxdepth 1 -type l \( -name node_modules -o -name bin -o -name .venv \) -delete
+
+.PHONY: hooks
+hooks:
+	git config core.hooksPath .githooks
+
+.PHONY: check
+check: $(CHECKS) ## The definition of done
+
+.PHONY: fmt
+fmt: installed ## Format and fix everything in place
+	@# The fixes come before the layout, which they can spoil. The dash goes on
+	@# after a problem that has no fix: `make check` reports it.
+	-$(MARKDOWNLINT) --fix
+{% if 'typescript' in languages %}
+	-$(OXLINT) --fix
+{% endif %}
+	$(PRETTIER) --write
+{% if 'go' in languages %}
+	-$(GOLANGCI_LINT) run --fix ./...
+	$(GOLANGCI_LINT) fmt ./...
+{% endif %}
+{% if 'python' in languages %}
+	$(RUFF) check --fix-only --quiet .
+	$(RUFF) format --quiet .
+{% endif %}
+{% if 'terraform' in languages %}
+	$(TERRAFORM) fmt -recursive infra
+{% endif %}
+	$(SHELL_FILES) -- bin/shfmt -w
+
+.PHONY: format-check
+format-check: installed ## Formatting
+	$(PRETTIER) --check
+{% if 'go' in languages %}
+	$(GOLANGCI_LINT) fmt --diff ./...
+{% endif %}
+{% if 'python' in languages %}
+	$(RUFF) format --check .
+{% endif %}
+{% if 'terraform' in languages %}
+	$(TERRAFORM) fmt -check -recursive infra
+{% endif %}
+
+.PHONY: markdown-lint
+markdown-lint: installed ## Markdown, by markdownlint
+	$(MARKDOWNLINT)
+
+.PHONY: shell-lint
+shell-lint: installed ## Shell scripts, by ShellCheck, shfmt and this system's Bash
+	$(SHELL_FILES) -- bin/shellcheck
+	$(SHELL_FILES) -- bin/shfmt -d
+	$(SHELL_FILES) --each -- /bin/bash -n
+{% if languages %}
+
+.PHONY: lint
+lint: installed ## Code, by each language's linter
+{% if 'go' in languages %}
+	go mod tidy -diff
+	$(GOLANGCI_LINT) run ./...
+{% endif %}
+{% if 'python' in languages %}
+	$(RUFF) check .
+{% endif %}
+{% if 'typescript' in languages %}
+	$(OXLINT)
+{% endif %}
+{% if 'terraform' in languages %}
+	$(TERRAFORM) -chdir=infra validate
+{% endif %}
+{% endif %}
+{% if 'typescript' in languages or 'python' in languages %}
+
+.PHONY: typecheck
+typecheck: installed ## Types
+{% if 'python' in languages %}
+	node_modules/.bin/pyright --pythonpath .venv/bin/python
+{% endif %}
+{% if 'typescript' in languages %}
+	node_modules/.bin/tsc -b
+{% endif %}
+{% endif %}
+{% if languages %}
+
+.PHONY: test
+test: installed ## Tests
+{% if 'go' in languages %}
+	go test -race -shuffle=on ./...
+{% endif %}
+{% if postgres %}
+	@$(if $($(DB_VARIABLE)),,echo "The tests that need PostgreSQL were skipped: make db" >&2)
+{% endif %}
+{% if 'python' in languages %}
+	$(PYTEST)
+{% endif %}
+{% if 'typescript' in languages %}
+	$(VITEST) run
+{% endif %}
+{% if 'terraform' in languages %}
+	$(TERRAFORM) -chdir=infra test
+{% endif %}
+{% endif %}
+{% if react or 'go' in languages %}
+
+.PHONY: build
+build: installed ## What the project ships, into dist/
+{% if 'go' in languages %}
+	CGO_ENABLED=0 go build -trimpath -o dist/{{ 'bin/' if react else '' }} ./...
+{% endif %}
+{% if react %}
+	node_modules/.bin/vite build --configLoader native --logLevel warn{{ ' --outDir dist/web' if 'go' in languages else '' }}
+{% endif %}
+{% endif %}
+{% if postgres %}
+
+.PHONY: sqlc
+sqlc: installed ## Write the Go code for the queries
+	$(SQLC) generate
+
+# Neither knows PostgreSQL's types and functions: a test has to run the query.
+.PHONY: sqlc-check
+sqlc-check: installed ## The queries' Go code is current, and no query has a known mistake
+	$(SQLC) diff
+	$(SQLC) vet
+
+.PHONY: db
+db: db-stop ## Start an empty PostgreSQL for the tests (Docker)
+	$(DB_COMPOSE) up --detach --wait
+	@echo "For the tests, until make db-stop: export $(DB_VARIABLE)='$(DB_URL)'"
+
+.PHONY: db-stop
+db-stop: ## Stop it, and delete its data
+	$(DB_COMPOSE) down --volumes --remove-orphans --timeout 0
+{% endif %}
+{% if ci %}
+
+# actionlint skips the shell in a workflow without a word if it finds no
+# ShellCheck, so it is given the pinned one. zizmor is offline unless CI sets
+# ZIZMOR_GITHUB_TOKEN, and then also runs the audits that ask GitHub.
+.PHONY: workflow-lint
+workflow-lint: installed ## GitHub Actions, by actionlint and zizmor
+	bin/actionlint -shellcheck=bin/shellcheck
+	bin/zizmor --quiet --strict-collection $(if $(ZIZMOR_GITHUB_TOKEN),,--offline) .github
+{% endif %}
+
+.PHONY: harness-check
+harness-check: installed ## The hooks still refuse, and AGENTS.md names files that exist
+	$(NODE) scripts/harness/self-check.ts
+
+.PHONY: outdated
+outdated: ## Updates; for Go with their dates, the others have waited 7 days (network)
+	pnpm outdated --long --include-github-actions || true
+{% if 'python' in languages %}
+	uv tree --outdated --depth 1
+{% endif %}
+{% if 'go' in languages %}
+	go list -m -u -f '{% raw %}{{if and .Update (not .Indirect)}}{{.Path}} {{.Version}} -> {{.Update.Version}} ({{.Update.Time.Format "2006-01-02"}}){{end}}{% endraw %}' all
+{% endif %}
+	uvx copier@9.19.3 check-update --quiet || echo "The template has a newer version, or could not be read."
+
+.PHONY: audit
+audit: {{ "govulncheck " if 'go' in languages }}## Known vulnerabilities in what is locked (network)
+	pnpm audit
+{% if 'python' in languages %}
+	uv audit --locked --preview-features audit-command
+{% endif %}
+{% if 'go' in languages %}
+
+.PHONY: govulncheck
+govulncheck: ## Known vulnerabilities that the Go code reaches (network)
+	$(GOVULNCHECK) ./...
+{% endif %}
+
+.PHONY: template-update
+template-update: installed ## Take the template's changes, on a branch (network)
+	$(NODE) scripts/harness/template-update.ts
+
+# The first line's message is for a clone where nothing is installed yet.
+.PHONY: installed
+installed:
+	@[[ -x $(NODE) ]] || { echo "The tools are not installed. The maintainer runs: make setup" >&2; exit 1; }
+	@$(NODE) scripts/harness/tools.ts check

@@ -1,0 +1,41 @@
+package postgres_test
+
+import (
+	_ "embed"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"{{ go_module }}/internal/postgres"
+	"{{ go_module }}/internal/postgres/postgrestest"
+)
+
+//go:embed schema_check.sql
+var schemaCheck string
+
+func TestMigrateTwice(t *testing.T) {
+	t.Parallel()
+	// The helper has already migrated this one.
+	if err := postgres.Migrate(t.Context(), postgrestest.New(t)); err != nil {
+		t.Errorf("Migrate() again = %v, want nil", err)
+	}
+}
+
+// TestSchema looks at the result of all migrations, which a linter of single
+// files cannot see: for a foreign key without an index, and for a column of a
+// type that PostgreSQL advises against.
+func TestSchema(t *testing.T) {
+	t.Parallel()
+	type fault struct{ Object, Fault string }
+	rows, err := postgrestest.New(t).Query(t.Context(), schemaCheck)
+	if err != nil {
+		t.Fatal(err)
+	}
+	faults, err := pgx.CollectRows(rows, pgx.RowToStructByPos[fault])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range faults {
+		t.Errorf("schema: %s: %s", f.Object, f.Fault)
+	}
+}

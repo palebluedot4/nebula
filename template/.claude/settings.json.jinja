@@ -1,0 +1,102 @@
+{% from "includes/json.jinja" import array %}
+{# The leading star also covers bin/terraform, and the next one -chdir. #}
+{% set ask = ["Bash(git push *)", "Bash(gh pr merge *)"] + ([
+  "Bash(*terraform* apply*)",
+  "Bash(*terraform* destroy*)",
+  "Bash(*terraform* import*)",
+  "Bash(*terraform* state *)",
+  "Bash(*terraform* taint *)",
+  "Bash(*terraform* untaint *)",
+  "Bash(*terraform* force-unlock *)",
+  "Bash(*terraform* workspace delete *)",
+  "Bash(*terraform* init *-migrate-state*)",
+  "Bash(*terraform* init *-force-copy*)",
+  "Bash(*terraform* output*)",
+  "Bash(*terraform* show*)",
+  "Bash(*terraform* test*)",
+] if 'terraform' in languages else []) + extra_permissions.get("ask", []) %}
+{% set deny = [
+  "Read(**/.env)",
+  "Read(**/.env.*)",
+  "Read(!**/.env.example)",
+  "Edit(/bin/**)",
+  "Edit(/node_modules/**)",
+] + (["Edit(/.venv/**)"] if 'python' in languages else []) + [
+  "Bash(git commit *--no-v*)",
+  "Bash(git commit -n *)",
+] + ([
+  "Bash(*terraform*-auto-approve*)",
+  "Read(**/*.tfstate)",
+  "Read(**/*.tfstate.*)",
+  "Read(**/*tfplan*)",
+  "Read(**/*.tfvars)",
+  "Read(**/*.tfvars.json)",
+] if 'terraform' in languages else []) + extra_permissions.get("deny", []) %}
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+{% if 'go' in languages or 'python' in languages %}
+  "env": {
+{% if 'go' in languages %}
+    "GOCACHE": "/tmp/claude/go-build",
+    "GOLANGCI_LINT_CACHE": "/tmp/claude/golangci-lint"{{ "," if 'python' in languages }}
+{% endif %}
+{% if 'python' in languages %}
+    "UV_CACHE_DIR": "/tmp/claude/uv"
+{% endif %}
+  },
+{% endif %}
+  "worktree": { "symlinkDirectories": [".venv", "bin", "node_modules"] },
+  "permissions": {
+{% if extra_permissions.get("allow") %}
+{{ array("allow", extra_permissions["allow"], 4, ",") }}
+{% endif %}
+{{ array("ask", ask, 4, ",") }}
+{{ array("deny", deny, 4) }}
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "excludedCommands": ["git push *", "gh pr *", "gh issue *", "gh run *"],
+{% if local_ports or 'go' in languages %}
+    "network": { "allowLocalBinding": true },
+{% endif %}
+    "filesystem": { "denyWrite": ["./.githooks"] },
+    "credentials": {
+      "envVars": [
+        { "name": "GH_TOKEN", "mode": "deny" },
+        { "name": "GITHUB_TOKEN", "mode": "deny" }
+      ]
+    }
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/node_modules/.bin/node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.ts"],
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-check.sh",
+            "args": [],
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

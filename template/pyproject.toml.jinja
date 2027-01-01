@@ -1,0 +1,41 @@
+[project]
+name = {{ project_name | to_json }}
+version = "0.1.0"
+description = {{ description | to_json(ensure_ascii=False) }}
+requires-python = ">=3.15"
+{% if license != 'none' %}
+license = {{ license | to_json }}
+{% endif %}
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = {{ package_name | to_json }}
+
+[tool.uv]
+required-version = ">=0.14.0"
+# A release waits 7 days, because most bad releases are caught within days. To
+# take a security fix sooner, see .claude/rules/dependencies.md.
+exclude-newer = "7 days"
+add-bounds = "exact"
+
+# The template's rules. This project's own rules and exceptions go here.
+[tool.ruff]
+extend = ".ruff.base.toml"
+
+[tool.pyright]
+extends = ".pyright.base.json"
+include = ["src", "tests"]
+pythonVersion = "3.15" # the same release as requires-python
+
+[tool.pytest]
+strict = true
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "-ra"]
+cache_dir = ".cache/pytest"

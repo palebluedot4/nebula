@@ -1,0 +1,75 @@
+# From the template; a change belongs there, except where a line says otherwise.
+version: "2"
+
+# An allowlist, never `default: all`: a release that adds linters must not turn a green gate red.
+linters:
+  default: standard
+  enable:
+    - bodyclose # bugs; silent where there is nothing to check
+    - containedctx
+    - copyloopvar
+    - depguard
+    - durationcheck
+    - errname
+    - errorlint
+    - fatcontext
+    - forbidigo
+    - gocritic
+    - godot
+    - misspell
+    - modernize
+    - nakedret
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - predeclared
+    - revive
+    - thelper
+    - tparallel
+    - unconvert
+    - usestdlibvars
+    - usetesting
+    # This project's own linters go below this line.
+  exclusions:
+    warn-unused: true
+  settings:
+    depguard:
+      rules:
+        assertions:
+          deny:
+            - {
+                pkg: github.com/stretchr/testify,
+                desc: "compare with == or go-cmp; see Go Test Comments",
+              }
+    errorlint: { errorf: false } # %v is a legitimate choice: GO-1
+    forbidigo:
+      forbid:
+        - {
+            pattern: '^reflect\.DeepEqual$',
+            msg: "use cmp.Diff from github.com/google/go-cmp",
+          }
+    misspell: { locale: US }
+    modernize: { disable: [omitzero] } # deletes omitempty, which encoding/json/v2 reads
+    nolintlint: { require-explanation: true, require-specific: true }
+    revive:
+      enable-default-rules: true # naming a rule drops the defaults otherwise
+      rules:
+        - name: package-naming
+          arguments: [{ check-extra-bad-name: true }]
+        - name: string-format
+          arguments:
+            - [
+                "fmt.Errorf[0]",
+                "!/^(failed to|unable to|could not|couldn.t) .*%[vw]$/",
+                'name the action: "load config: %w"',
+              ]
+            - [
+                "t.Errorf[0],t.Fatalf[0]",
+                "!/^(got|expected|want) /",
+                'write "Func(%v) = %v, want %v"',
+              ]
+
+formatters:
+  enable: [gofmt, goimports]

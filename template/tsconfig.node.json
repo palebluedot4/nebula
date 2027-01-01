@@ -1,0 +1,11 @@
+{
+  // The configuration: read by Node.js itself, which checks no types.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.cache/tsconfig.node.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "module": "nodenext"
+  },
+  "include": ["*.config.ts"]
+}

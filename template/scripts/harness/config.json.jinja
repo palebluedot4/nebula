@@ -1,0 +1,7 @@
+{% from "includes/json.jinja" import array %}
+{
+{{ array("languages", languages, 2, ",") }}
+{{ array("commitScopes", commit_scopes, 2, ",") }}
+  "ci": {{ ci | to_json }},
+  "postgres": {{ postgres | to_json }}
+}

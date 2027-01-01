@@ -1,0 +1,59 @@
+// Package postgrestest gives each test a PostgreSQL database of its own.
+package postgrestest
+
+import (
+	"context"
+	"crypto/rand"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"{{ go_module }}/internal/postgres"
+)
+
+// New returns a pool on a new, migrated database, which is dropped after the
+// test. The server is the one that TEST_DATABASE_URL names, and its user may
+// create databases. Without that variable the test is skipped, except on CI,
+// where it fails.
+func New(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		if os.Getenv("CI") != "" {
+			t.Fatal("TEST_DATABASE_URL is not set")
+		}
+		t.Skip("TEST_DATABASE_URL is not set: make db")
+	}
+	admin, err := pgxpool.New(t.Context(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// t.Context is canceled before the cleanup runs.
+	ctx := context.WithoutCancel(t.Context())
+	t.Cleanup(admin.Close)
+	name := "test_" + strings.ToLower(rand.Text())
+	id := pgx.Identifier{name}.Sanitize()
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+id); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := admin.Exec(ctx, "DROP DATABASE "+id+" WITH (FORCE)"); err != nil {
+			t.Error(err)
+		}
+	})
+
+	config := admin.Config()
+	config.ConnConfig.Database = name
+	pool, err := pgxpool.NewWithConfig(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := postgres.Migrate(t.Context(), pool); err != nil {
+		t.Fatal(err)
+	}
+	return pool
+}

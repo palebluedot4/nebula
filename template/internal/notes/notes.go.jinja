@@ -1,0 +1,40 @@
+// Package notes is a sample of a package with queries: the first real one
+// replaces it.
+package notes
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"{{ go_module }}/internal/notes/internal/queries"
+)
+
+// Store keeps notes in PostgreSQL.
+type Store struct {
+	queries *queries.Queries
+}
+
+// NewStore returns a store on a migrated database.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{queries: queries.New(pool)}
+}
+
+// Add stores a note.
+func (s *Store) Add(ctx context.Context, body string) error {
+	_, err := s.queries.Add(ctx, body)
+	return err
+}
+
+// Latest returns the text of the n newest notes, newest first.
+func (s *Store) Latest(ctx context.Context, n int32) ([]string, error) {
+	rows, err := s.queries.Latest(ctx, n)
+	if err != nil {
+		return nil, err
+	}
+	bodies := make([]string, 0, len(rows))
+	for _, row := range rows {
+		bodies = append(bodies, row.Body)
+	}
+	return bodies, nil
+}

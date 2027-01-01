@@ -1,0 +1,99 @@
+# AGENTS.md
+
+This file is a map. Detail lives in the files it names, and what the project is
+in `README.md`.
+
+## Boundaries
+
+{% if scale %}
+- **Scale:** {{ scale }} Size every design to this, and say what growth would
+  change the choice.
+{% endif %}
+- Ask before you push, deploy, pay for anything or turn on a metered service.
+{% if public %}
+- This repository is public. No secret, personal detail or private name goes in
+  it, commit messages included.
+{% endif %}
+
+## Commands
+
+- `make check`: the definition of done. Fast and offline; it also runs each time
+  Claude stops.
+- `make fmt`: formats and fixes everything in place.
+- `make setup`: installs the pinned tools and the git hook. The user runs it.
+- `make help`: the rest.
+{% if postgres %}
+- `make sqlc`: writes the Go code for a changed `queries.sql`.
+- `make db`: starts a PostgreSQL for the tests. The user runs it, since the
+  sandbox cannot reach Docker. Without it `make check` skips those tests and says
+  so: a query is checked only once a test has run it, so then ask for it.
+{% endif %}
+{% if react %}
+- `pnpm dev`: Vite's development server.
+{% endif %}
+
+Run `make check` before every commit. If a tool is missing, say so rather than
+installing it.
+
+{% if 'terraform' in languages %}
+## Terraform
+
+The root module is `infra/`, and `make check` needs no network or credentials for
+it.
+
+- Never apply, destroy, import or change state unless the user asks for that exact
+  action.
+- Change infrastructure only through Terraform. A cloud's own command line or console is
+  for looking: a change made there is undone, or fought over, by the next apply.
+- A change is ready when its plan shows only the intended diff. Name every
+  replacement.
+- Never open state, plan or `.tfvars` files: they can hold secrets.
+- Once `infra/` has a `.tfvars` file, `make check` fails for you on "Failed to read
+  variables file": your sandbox hides it. That is not a fault in the change. The Stop
+  hook runs the same check outside the sandbox.
+
+{% endif %}
+## Where rules are
+
+`.claude/rules/` holds rules for one kind of file or one kind of work each: the
+authorities on style in order, and only what no tool checks. Claude Code loads
+the matching one when it opens a file. Before you write such a file through a
+shell command, read it yourself. Where rules and authorities are silent, match
+the surrounding file.
+
+A file there that says that it belongs to the template is not edited here, and
+neither is anything in `scripts/harness/`. A change belongs in the template.
+
+### Departures
+
+Rules of the template that do not apply here, by ID and with the reason. This
+list wins.
+
+- None yet.
+
+## Working
+
+- Before calling a change finished, use the `review-change` skill. It picks the
+  level, and for a small change that is no review.
+  Also important in this project: nothing more yet.
+- `docs/harness.md` says why each control on this work exists. Read it before you
+  change one.
+
+## Dependencies
+
+- Before you add or update a package, tool, action, skill or plugin, read
+  `.claude/rules/dependencies.md`. It does not load by itself for a command.
+- Routine updates need no question.
+- Held versions: none.
+
+## Commits
+
+{% if commit_scopes %}
+- Conventional Commits, with one of these scopes or none: `{{ commit_scopes | join("`, `") }}`.
+{% else %}
+- Conventional Commits, without a scope: `fix: correct a link`.
+{% endif %}
+- A body says why, when the title and the diff do not show it. Otherwise leave it
+  out.
+- No line credits an AI or a co-author: whoever commits a change answers for it.
+- Every claim in a commit message or a document is literally true.

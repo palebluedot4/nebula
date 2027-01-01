@@ -1,0 +1,26 @@
+package notes_test
+
+import (
+	"slices"
+	"testing"
+
+	"{{ go_module }}/internal/notes"
+	"{{ go_module }}/internal/postgres/postgrestest"
+)
+
+func TestLatest(t *testing.T) {
+	t.Parallel()
+	store := notes.NewStore(postgrestest.New(t))
+	for _, body := range []string{"one", "two", "three"} {
+		if err := store.Add(t.Context(), body); err != nil {
+			t.Fatalf("Add(%q) = %v", body, err)
+		}
+	}
+	got, err := store.Latest(t.Context(), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"three", "two"}; !slices.Equal(got, want) {
+		t.Errorf("Latest(2) = %q, want %q", got, want)
+	}
+}
