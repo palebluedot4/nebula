@@ -160,7 +160,10 @@ scale:
 **(b) `AGENTS.md`**
 
 ```markdown
-{% if scale %}- **Scale:** {{ scale }} Size every design to this, and say what growth would change the choice.{% endif %}
+{% if scale %}
+- **Scale:** {{ scale }}
+  Size every design to this, and say what growth would change the choice.
+{% endif %}
 ```
 
 **Asked, without a default answer; left empty, the line is not written.** A wrong scale misleads every design, while

@@ -94,8 +94,8 @@ own.
 
 Answer no to the small sample program if the project has code where `make check`
 looks for it; Copier's last message names the places. If one is missing, such as
-`infra/` for Terraform, answer yes, and delete what you do not need. A `package.json` that
-the project already had stays as it is: add what the template's has.
+`infra/` for Terraform, answer yes, and delete what you do not need. An `AGENTS.md` or
+`package.json` that the project already had stays as it is: add what the template's has.
 
 ## Update a project
 

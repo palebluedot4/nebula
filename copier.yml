@@ -208,7 +208,7 @@ public:
 
 license:
   type: str
-  help: License
+  help: License? Under Apache-2.0 anyone may reuse what you publish, and you cannot take that back
   choices:
     Apache-2.0: Apache-2.0
     None, all rights reserved: none
@@ -270,6 +270,20 @@ _message_after_copy: |
   For what is missing, run the same command again and answer yes to the sample:
   it keeps your files. Then delete what you do not need.
   {% endif %}
+
+  These files are yours, and no update changes them. Before the first commit:
+
+    - README.md: replace the template's comments, if it has them.
+    - AGENTS.md: if the project already had one, first add what the template's has,
+      from a new project made elsewhere. Change each line that does not fit, and
+      list under Departures each rule that does not apply. Under Working, say what
+      else a review must take seriously here.
+    - project.mk: add the project's own checks, if it has any.
+
+  And later, in docs/harness.md: what you saw each control stop, under Proof.
+
+  An answer that you gave can change too: see "Update a project" in the README of
+  the template.
   {% if public %}
 
   After the first push, run this, with --add-topic for 1 to 3 subjects:
