@@ -2,6 +2,8 @@
 checked: 2027-01-01
 decides:
   - README.md
+  - package.json
+  - tests/answers/nebula.yml
   - copier.yml
   - template/README.md.jinja
 ---
@@ -149,18 +151,18 @@ Two limits:
 
 ### nebula
 
-1. **Recommended:** `Copier template for starting and updating small Go, TypeScript, Python, Terraform and SQL projects` (98 characters). It says what it is, both things it does, and for which languages.
-2. `Personal Copier template for Go, TypeScript, Python, Terraform and SQL projects built with coding agents` (104). Better if agents are the main point; it no longer mentions updates.
-3. `Copier template for small projects in five languages, with checks, CI and agent instructions included` (101). It never needs a new language list, but nobody who searches for "terraform" or "python" matches the description.
+`Copier template that sets up checks, CI and Claude Code for small Go, TypeScript, Python and Terraform projects` (111 characters). It says what a project gets, and for which languages.
 
-Topics (4): `copier`, `copier-template`, `project-template`, `scaffolding`. The five languages are left out: their topics hold up to 1.2 million repositories, so nobody finds a template by browsing them, and the description already names each language for search. Add `claude-code` once the template ships that configuration, if at all.
+It replaced `Copier template for starting and updating small Go, TypeScript, Python, Terraform and SQL projects` on 2027-01-01. That could be any template: it did not say what sets this one apart. It also named SQL as a language, which is only a part of a Go project with PostgreSQL. What the new one gives up is the word "updating": the README says it.
+
+Topics (4): `copier`, `copier-template`, `project-template`, `claude-code`. The languages are left out: their topics hold up to 1.2 million repositories, so nobody finds a template by browsing them, and the description already names each language for search. `claude-code` is large too. It stays because the other three topics only say that this is a template, and not what it sets up.
 
 Website: empty. Social preview: none. Untick "Packages" and "Deployments"; keep "Releases" if versions are published as GitHub releases.
 
 ```sh
 gh repo edit \
-  --description 'Copier template for starting and updating small Go, TypeScript, Python, Terraform and SQL projects' \
-  --add-topic copier,copier-template,project-template,scaffolding
+  --description 'Copier template that sets up checks, CI and Claude Code for small Go, TypeScript, Python and Terraform projects' \
+  --add-topic copier,copier-template,project-template,claude-code
 ```
 
 ### Rule for generated projects
@@ -173,12 +175,11 @@ gh repo edit \
 - **TypeScript, `regolith`:** "TypeScript client for paginated JSON APIs, with retries and no dependencies". Topics: `typescript`, `api-client`, `pagination`. Three are enough when there is no fourth true one.
 - **Python, `syzygy`:** "Command-line tool that merges bank statement CSV files into one SQLite database". Topics: `python`, `cli`, `csv`, `sqlite`.
 - **Terraform, `terraform-aws-private-bucket`:** "Terraform module for a private S3 bucket with encryption, versioning and lifecycle rules". Topics: `terraform`, `terraform-module`, `aws`, `s3`. The public registry requires the name `terraform-<PROVIDER>-<NAME>` ([docs](https://developer.hashicorp.com/terraform/registry/modules/publish)), so an astronomical name is possible only for a module that is not published there.
-- **SQL, `analemma`:** "PostgreSQL schema and migrations for tracking household energy use". Topics: `postgresql`, `sql`, `database-schema`, `migrations`.
 
 ## 7. What would change this
 
 - GitHub documents a length limit, searches the README by default, or merges alias topics: revisit sections 1 and 3.
-- A sixth language, or one dropped: the nebula description and topics change with it.
+- A fifth language, or one dropped: the nebula description changes with it.
 - A project gets a documentation site or registry page, or is shared often: set the website, or make a preview image.
 - Descriptions are found to have drifted in more than one project: add a README and manifest comparison to the project's checks.
 

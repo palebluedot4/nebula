@@ -1,7 +1,7 @@
 # nebula
 
-Copier template for starting and updating small Go, TypeScript, Python, Terraform
-and SQL projects.
+Copier template that sets up checks, CI and Claude Code for small Go, TypeScript,
+Python and Terraform projects.
 
 [![CI](https://github.com/palebluedot4/nebula/actions/workflows/ci.yml/badge.svg)](https://github.com/palebluedot4/nebula/actions/workflows/ci.yml)
 
