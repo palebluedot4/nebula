@@ -4,6 +4,7 @@ Copier template that sets up checks, CI and Claude Code for small Go, TypeScript
 Python and Terraform projects.
 
 [![CI](https://github.com/palebluedot4/nebula/actions/workflows/ci.yml/badge.svg)](https://github.com/palebluedot4/nebula/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/palebluedot4/nebula)](https://github.com/palebluedot4/nebula/releases)
 
 Built for my own projects, which I write with Claude Code. Fork it if it helps;
 issues are welcome, pull requests are not expected.
@@ -28,6 +29,9 @@ git init
 make setup
 make check
 ```
+
+Claude Code runs there only in its sandbox, which needs `bubblewrap` and `socat` on
+Linux and WSL2.
 
 ## What you get
 
@@ -107,9 +111,12 @@ clean working tree:
 make template-update
 ```
 
-Read the diff, and commit it. Use this and not `copier update`, which succeeds even when
-it leaves a conflict or drops an edit; this command looks for both. Never edit
-`.copier-answers.yml` by hand.
+Read the diff, and commit it.
+
+> [!IMPORTANT]
+> Do not run `copier update` yourself: it succeeds even when it leaves a conflict or
+> drops an edit, and `make template-update` looks for both. Never edit
+> `.copier-answers.yml` by hand.
 
 To change an answer, such as to add a language, pass it on:
 

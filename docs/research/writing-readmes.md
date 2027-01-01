@@ -2,12 +2,15 @@
 checked: 2027-01-01
 decides:
   - README.md
+  - docs/harness.md
   - template/README.md.jinja
+  - template/docs/harness.md.jinja
+  - copier.yml
 ---
 
 # READMEs for a public Copier template and for the small projects it generates
 
-Read on 2027-01-01. Repository files were read at the commit in each link; web pages as served that day.
+Read on 2027-01-01. Repository files were read at the commit in each link, and in section 7 on the default branch; web pages as served that day.
 "Judgment" marks my own conclusion. "UNVERIFIED" marks a claim I could not confirm at a primary source.
 "No explanation found" means a keyword search of that file at that commit, not proof that none exists anywhere.
 
@@ -17,6 +20,11 @@ Read on 2027-01-01. Repository files were read at the commit in each link; web p
 - Projects with metaphorical names rarely explain them in the README. The clear README examples (hyperfine, Zellij) use a short section just before the end. That suits these projects: explain the name in 1-3 sentences, late, and never let it replace the plain description at the top.
 - Template READMEs document _generate_ well, _update_ sometimes, and _who owns which file_ almost never. An ownership table is a real gap to fill, not a convention to copy.
 - README is for people; AGENTS.md is for what agents need in order to act. One recent study saw agents open the README in at most 12.5% of runs, so nothing an agent must obey may live only in the README.
+- A badge earns its place when it updates itself and answers a question that the reader has before using the project. Here that is CI, where a project runs it, and for the template also the newest version, since that is what a project gets.
+- An alert block is for the one thing that costs the reader something if they miss it: at the top, that the project is not fit for use; elsewhere, a command that does harm without a word. At most one or two in a file, and none when there is no such thing.
+- A generated README starts from `git clone` and holds nothing about Claude Code but a link. Somebody who wants to run the project does not need it.
+
+Corrected on 2027-01-01. This survey said "any badge except CI" is to be left out, and nothing about alert blocks or the clone step; section 7 has the evidence that changed this. It also let the template's README carry the needs of Claude Code, which took more room there than how to run the project. They are now in `docs/harness.md`, beside the controls that cause them.
 
 ## 1. Sections: required, recommended, order
 
@@ -57,7 +65,7 @@ Details of the Standard Readme spec worth adopting ([spec][sr]):
 ### What a small personal project can leave out (judgment, from the sources above)
 
 - **Keep:** title, one-sentence description, why it exists, quick start, status and contribution stance in one line, link to docs or AGENTS.md if any, the name, license.
-- **Leave out:** ToC (under 100 lines), logo, roadmap, API section, maintainers list (the GitHub owner is visible), acknowledgements, code of conduct, FAQ, tool feature lists, and any badge except CI.
+- **Leave out:** ToC (under 100 lines), logo, roadmap, API section, maintainers list (the GitHub owner is visible), acknowledgements, code of conduct, FAQ, tool feature lists, and each badge that fails the test in section 7.
 - **Install** folds into quick start unless the project is published as a package.
 
 ## 2. How projects explain metaphorical names
@@ -165,7 +173,7 @@ Standard Readme's own linter is described by the project as "work in progress" (
 # <name>
 
 <One sentence under 120 characters: a Copier template for Go, TypeScript and Python projects.>
-[CI badge]
+[CI badge] [newest version]
 
 Built for my own projects. Fork it if it helps; <contribution stance>.
 
@@ -180,7 +188,7 @@ Built for my own projects. Fork it if it helps; <contribution stance>.
 ## Update a project
 
 <Clean tree, `copier update`, find conflict markers, run the check, review the diff, commit.>
-<"No error does not mean no conflicts." Never edit `.copier-answers.yml` by hand.>
+<One `> [!IMPORTANT]` block: "No error does not mean no conflicts." Never edit `.copier-answers.yml` by hand.>
 
 ## Who owns what
 
@@ -209,18 +217,20 @@ Built for my own projects. Fork it if it helps; <contribution stance>.
 <One plain sentence under 120 characters, same as the manifest and GitHub description. No metaphor.>
 [CI badge]
 
+<Only if using it could harm somebody: one `> [!IMPORTANT]` block that says so.>
+
 <1-3 sentences: the problem, and why this exists rather than an alternative.>
 <Status and contributions, one line: "Personal project, in use; issues welcome, no pull requests.">
 
 ## Quick start
 
-<Prerequisites, then the shortest block that ends in visible output. Show that output.>
+<Prerequisites, then the shortest block from `git clone` to visible output. Show that output.>
 
 ## Usage
 
 <The one or two commonest tasks. Delete this section if Quick start covers it.>
 ## Development
-<`make setup`, `make check`. Conventions are in [AGENTS.md](AGENTS.md).>
+<`make check`, `make fmt`, `make help`. Conventions are in [AGENTS.md](AGENTS.md), what Claude Code needs in docs/harness.md.>
 ## About the name
 <Sentence 1: the astronomical fact, with one link. Sentence 2: how the software is like it.>
 ## License
@@ -230,9 +240,38 @@ Built for my own projects. Fork it if it helps; <contribution stance>.
 ### Which parts are judgment
 
 - **From sources:** description first with its length and match rules, License last, quick start and usage, status and contribution stance, links instead of copies, documenting conflicts and the answers file, the two licenses.
-- **My judgment:** the "Who owns what" table; "About the name" as a fixed late section and its two-sentence form; merging Install into Quick start; the short Development section; no ToC; one badge; the exact headings.
+- **My judgment:** the "Who owns what" table; "About the name" as a fixed late section and its two-sentence form; merging Install into Quick start; the short Development section; no ToC; which badges; the exact headings.
 - **Known deviation:** (b) has no "Install" or "Contributing" heading, so it is not Standard Readme compliant. Renaming two headings would not be enough either, because the spec puts extra sections before Contributing. I do not think compliance is worth it for these projects.
 - **Generate the README once.** List it under `_skip_if_exists`, and under `_exclude` during an update, because nearly all of it is project-specific. The template then cannot fix old READMEs, and nothing checks their headings. With `_skip_if_exists` alone, a deleted README comes back, and one the template later drops is deleted from the project ([copier.md](copier.md), section 2).
+
+## 7. Badges, alert blocks and the first commands
+
+### What the guidance says
+
+- **Alerts, GitHub:** "Use alerts only when they are crucial for user success and limit them to one or two per article to prevent overloading the reader. Additionally, you should avoid placing alerts consecutively." Of the five types, `IMPORTANT` is "Key information users need to know to achieve their goal" ([docs][ghalerts]).
+- **Alerts, Microsoft:** "Avoid notes, tips, and important boxes. Readers tend to skip over them. It's better to put that info directly into the article text" ([docs](https://learn.microsoft.com/en-us/contribute/content/markdown-reference)).
+- **Alerts, Google:** "there's evidence that readers skip elements on the page, including notices", and "If you're not sure whether something should be a notice, write it first in regular text and then decide if a notice is needed" ([style guide](https://developers.google.com/style/notices)).
+- **Badges:** optional in Standard Readme ([spec][sr]). Make a README calls them "small images that convey metadata, such as whether or not all the tests are passing" ([source][mar]). GitHub describes only the badge of a workflow, which shows the default branch unless told otherwise ([docs](https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge)). None of them says which badges to have.
+- **First commands:** GitHub lists "How users can get started with the project" among what a README typically has ([docs][gh]).
+
+### What 51 READMEs do
+
+The READMEs of 51 repositories on their default branches on 2027-01-01: well-known tools, libraries and frameworks, eight project templates, and pulsar, a project of this template's maintainer. A script sorted the badges by their address, so those counts are approximate; each README in which it found none was also searched by hand.
+
+- **Badges:** 43 have one. CI is the commonest (about 32), then a version (29), the license (15) and a chat (14). Among the 8 without are cli/cli, hashicorp/terraform and pallets/click.
+- **Alert blocks:** 12 use any, and most of those are notes and tips inside a long manual, as in fzf and bat. Two open with one. [cli/cli](https://github.com/cli/cli) tells users of a changed default that can break their login. [pulsar](https://github.com/palebluedot4/pulsar) says that it is "a reference implementation, not for production use". [Kubernetes](https://github.com/kubernetes/kubernetes) has no alert block, and two badges: OpenSSF Best Practices and its release.
+- **Templates:** [NLeSC's](https://github.com/NLeSC/python-template) has a `CAUTION` on `.copier-answers.yml`.
+
+The repositories, all on GitHub: actions/checkout, anthropics/claude-code, anthropics/skills, astral-sh/ruff, astral-sh/uv, biomejs/biome, BurntSushi/ripgrep, casey/just, cli/cli, colinhacks/zod, cookiecutter/cookiecutter, cookiecutter/cookiecutter-django, copier-org/copier, denoland/deno, DiamondLightSource/python-copier-template, encode/httpx, facebook/react, FiloSottile/age, golangci/golangci-lint, goreleaser/goreleaser, hashicorp/terraform, honojs/hono, jesseduffield/lazygit, junegunn/fzf, kubernetes/kubernetes, mattpocock/skills, NLeSC/python-template, obra/superpowers, OCA/oca-addons-repo-template, opentofu/opentofu, osprey-oss/cookiecutter-uv, ossf/scorecard, oxc-project/oxc, palebluedot4/pulsar, pallets/click, pawamoy/copier-uv, pnpm/pnpm, pressly/goose, prettier/prettier, prometheus/prometheus, pytest-dev/pytest, scientific-python/cookie, sharkdp/bat, simonw/datasette, spf13/cobra, sqlc-dev/sqlc, superlinear-ai/substrate, terraform-aws-modules/terraform-aws-vpc, terraform-linters/tflint, vitejs/vite, vitest-dev/vitest.
+
+### What follows here (judgment)
+
+- **nebula:** CI and the newest version. One alert, under "Update a project": `copier update` succeeds even when it leaves a conflict, so a reader who misses the line loses an edit and does not notice.
+- **A generated project:** CI alone, if it runs on GitHub Actions. It publishes no versions at first. The comment at the top of its README says when an alert belongs there, and the template does not write one.
+- **Left out:** a license badge, since GitHub shows the license beside the README; coverage, which nothing here measures; OpenSSF Scorecard and Best Practices, which take a workflow or a questionnaire to keep up; downloads, chat and the tools used, which tell a reader nothing about whether to use the project.
+- **The clone step needs the repository's owner,** and so does the address of a CI badge. `copier.yml` asks for it in `github_owner`, and takes the default of `go_module` from the same answer.
+
+What would change this: a project that publishes versions gets the version badge; one that others depend on for security gets Scorecard.
 
 ## UNVERIFIED or limited
 
@@ -240,6 +279,7 @@ Built for my own projects. Fork it if it helps; <contribution stance>.
 - Kafka: a list post quoting Kreps, not Kreps directly. Docker logo contest: a forum reply, author's role not checked.
 - Claims from arXiv papers are the authors' own; several are recent preprints, and three were read only as abstracts.
 
+[ghalerts]: https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts
 [gh]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes
 [sr]: https://github.com/RichardLitt/standard-readme/blob/5d18ad4db6a39fde5dc845258828153eda9828e8/spec.md
 [mar]: https://www.makeareadme.com/

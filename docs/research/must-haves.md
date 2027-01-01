@@ -187,7 +187,7 @@ What follows (**Inference**):
 
 ## Only fashionable
 
-Common in templates or posts, but no failure here calls for them: mise, just or Task, the pre-commit framework beside Make, a dev container for one machine, badges, SBOM and attestations without releases, a coverage gate, empty `docs/adr/` folders, a code of conduct with no community, issue forms for one person, large imported skill collections, and AI-written repository overviews.
+Common in templates or posts, but no failure here calls for them: mise, just or Task, the pre-commit framework beside Make, a dev container for one machine, badges other than the two that [writing-readmes.md](writing-readmes.md) keeps, SBOM and attestations without releases, a coverage gate, empty `docs/adr/` folders, a code of conduct with no community, issue forms for one person, large imported skill collections, and AI-written repository overviews.
 
 ## Sources not linked above, and limits
 

@@ -219,6 +219,10 @@ const refused: Record<string, [answer: string, says: RegExp]> = {
     /only the keys/,
   ],
   "a scope that is not a string": ["commit_scopes=[1]", /Write a list/],
+  "an address in place of an account": [
+    "github_owner=github.com/acme",
+    /only the account's name/,
+  ],
   "a name that ends in a separator": [
     "project_name=foo-",
     /letter or digit at both ends/,
@@ -389,6 +393,39 @@ test("AGENTS.md follows the answers", () => {
   assert.doesNotMatch(agents("node"), /public/);
   assert.match(agents("node"), /scopes or none: `api`, `web`\./);
   assert.match(agents("react"), /without a scope/);
+});
+
+test("the README starts from git clone and runs the sample", () => {
+  const readme = (name: string) => read(rendered(name), "README.md");
+  const address = "https://github.com/sample-owner/sample-go";
+  assert.match(read(rendered("go"), "go.mod"), /^module .*\/sample-owner\//);
+  assert.ok(readme("go").includes(`(${address}/actions/workflows/ci.yml)`));
+  assert.ok(
+    readme("go").includes(
+      `git clone ${address}.git\ncd sample-go\nmake setup\ngo run .\n`,
+    ),
+  );
+  assert.match(readme("react"), /^make setup\npnpm dev$/m);
+  assert.match(readme("plain"), /^make setup\n```$/m);
+  assert.doesNotMatch(readme("node"), /badge\.svg/);
+});
+
+test("the README runs no sample that the project does not have", (t) => {
+  const s = new Scratch(t);
+  const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+    "copy",
+    "--quiet",
+    "--defaults",
+    "--data-file",
+    join(root, "tests/answers/all.yml"),
+    "--data",
+    "is_new=false",
+    rendered("template"),
+    s.dir,
+  ]);
+  assert.equal(status, 0, stderr);
+  assert.match(s.read("README.md"), /^make setup\n```$/m);
+  assert.doesNotMatch(s.read("README.md"), /localhost/);
 });
 
 test("a private project without a license has no license and no policy", () => {

@@ -137,6 +137,13 @@ name_origin:
   help: Where the name comes from, for the README. Leave empty to write nothing
   default: ""
 
+github_owner:
+  type: str
+  help: GitHub account or organization that the repository belongs to
+  default: palebluedot4
+  validator: >-
+    {% if not (github_owner | regex_search('^[A-Za-z0-9][A-Za-z0-9_-]*$')) %}Write only the account's name, such as palebluedot4.{% endif %}
+
 languages:
   type: str
   help: Languages
@@ -157,7 +164,7 @@ react:
 go_module:
   type: str
   help: Go module path
-  default: "github.com/palebluedot4/{{ project_name }}"
+  default: "github.com/{{ github_owner }}/{{ project_name }}"
   when: "{{ 'go' in languages }}"
 
 # Asked, because not every project's name can be a package's. The default always

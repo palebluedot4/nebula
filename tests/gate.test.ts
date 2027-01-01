@@ -237,7 +237,7 @@ const mistakes: Record<string, Mistake> = {
     check: "lint",
     file: "go.mod",
     content:
-      "module github.com/palebluedot4/sample-go\n\ngo 1.27.5\n\nrequire github.com/jackc/pgx/v5 v5.14.1\n",
+      "module github.com/sample-owner/sample-go\n\ngo 1.27.5\n\nrequire github.com/jackc/pgx/v5 v5.14.1\n",
     says: /-require github\.com\/jackc\/pgx/,
   },
   "Go code that is older than its query": {

@@ -15,6 +15,7 @@ Each control says:
   maintainer's decision.
 - **Proof:** how we know that it works: a test, or what was seen and when.
 - **Misses:** what gets past it.
+- **Needs:** only where it asks something of the machine or of the user.
 - **Remove when:** only where something could make it unnecessary.
 
 Detail stays in a comment beside the control. There are no tables here: Prettier
@@ -44,6 +45,9 @@ The controls are those of the template itself, which `make sync` copies from
 - **Misses:** File tools, hooks, `git push` and some `gh` commands run outside it. The
   largest gap is the Stop hook: it runs `make check`, and with it any test or script
   that Claude wrote, with the user's own rights
+- **Needs:** macOS, or Linux or WSL2 with `bubblewrap` and `socat`: Claude Code does
+  not start here without it. The user runs `make setup` and `make template-update`,
+  which need the network and write files that it protects
 
 ### Shared tools in worktrees, in `.claude/settings.json`
 
@@ -151,6 +155,8 @@ The controls are those of the template itself, which `make sync` copies from
   procedure is followed. Whether it finds more bugs is not measured
 - **Misses:** Claude can forget to use it, although `AGENTS.md` says when, and it
   chooses the level, which can be too low
+- **Needs:** the [mattpocock-skills](https://github.com/mattpocock/skills) plugin for one
+  of its reviews. Without it, the skill uses `/code-review` alone
 
 ### Skill `name-project`, in `.claude/skills/`
 
