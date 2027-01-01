@@ -109,14 +109,15 @@ harness-check: installed ## The hooks still refuse, and AGENTS.md names files th
 .PHONY: outdated
 outdated: ## Updates; for Go with their dates, the others have waited 7 days (network)
 	pnpm outdated --long --include-github-actions || true
-	uvx copier@9.19.3 check-update --quiet || echo "The template has a newer version, or could not be read."
+	uvx copier@9.19.3 check-update --quiet \
+		|| echo "The template has a newer version, or could not be read. Its notes: https://github.com/palebluedot4/nebula/releases"
 
 .PHONY: audit
 audit: ## Known vulnerabilities in what is locked (network)
 	pnpm audit
 
 .PHONY: template-update
-template-update: installed ## Take the template's changes, on a branch (network)
+template-update: installed ## Take the template's changes, on a branch, after reading its notes (network)
 	$(NODE) scripts/harness/template-update.ts
 
 # The first line's message is for a clone where nothing is installed yet.

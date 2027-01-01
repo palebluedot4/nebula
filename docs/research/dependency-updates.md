@@ -173,7 +173,7 @@ Do not put `pnpm audit` or `uv audit` in the gate. The gate runs offline, and a 
 - An action bumped by both sides conflicts on one line: take the newer.
 - **Monthly order:** the template first, then its release, then in each project `copier update`, then the project's own packages.
 
-**A security fix in a shared tool:** a pull request in the template, merged the same day; a patch release whose notes start with "Security"; then `copier update` in each project, on a branch. `make outdated` reports a newer template, so a project that was missed shows it next time. If a project cannot wait, it changes the pin itself, and the next update meets the same value.
+**A security fix in a shared tool:** a pull request in the template, merged the same day; a patch release whose notes have "Security" as their first section; then `copier update` in each project, on a branch. `make outdated` reports a newer template, so a project that was missed shows it next time. If a project cannot wait, it changes the pin itself, and the next update meets the same value.
 
 ## 7. Auto-merge: no
 
