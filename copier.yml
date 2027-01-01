@@ -25,6 +25,7 @@ _skip_if_exists:
   - /docs/harness.md
   - /project.mk
   - /package.json
+  - /.prettierrc.yaml
   - /.oxlintrc.json
   - /tsconfig.json
   - /tsconfig.app.json
@@ -52,6 +53,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}/docs/harness.md{% endif %}"
   - "{% if _copier_operation == 'update' %}/project.mk{% endif %}"
   - "{% if _copier_operation == 'update' %}/package.json{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.prettierrc.yaml{% endif %}"
   - "{% if _copier_operation == 'update' %}/.oxlintrc.json{% endif %}"
   - "{% if _copier_operation == 'update' %}/tsconfig.json{% endif %}"
   - "{% if _copier_operation == 'update' %}/tsconfig.app.json{% endif %}"
@@ -243,6 +245,19 @@ extra_permissions:
   validator: >-
     {% if extra_permissions is not mapping or extra_permissions | reject('in', ['allow', 'ask', 'deny']) | list %}Use only the keys allow, ask and deny.{% else %}{% for rules in extra_permissions.values() if rules is string or rules is mapping or rules is not iterable or rules | reject('string') | list %}{% if loop.first %}Write the rules under each key as a list of strings.{% endif %}{% endfor %}{% endif %}
 
+# An update prints this from its new version, also where the project's own script is
+# older. What `make template-update` adds may take the place of a file by another name.
+_message_after_update: |
+
+  The format hook reads Prettier's options only from .prettierrc.yaml. If this project
+  has them in another file, such as .prettierrc or package.json, move them there, as its
+  comments say, before you run `make fmt`. The hook runs no configuration that is code
+  either: move
+  {% if 'typescript' in languages %}
+  an oxlint.config.ts to .oxlintrc.json, and
+  {% endif %}
+  a .markdownlint.cjs or .mjs to .markdownlint.jsonc.
+
 _message_after_copy: |
 
   Next, in {{ _copier_conf.dst_path }}:
@@ -256,6 +271,14 @@ _message_after_copy: |
   package.json{{ ", go.mod" if 'go' in languages }}{{ ", pyproject.toml" if 'python' in languages }}{{ ", tsconfig.json" if 'typescript' in languages }}, add what the template's has:
   make a new project with the same answers elsewhere, and compare.
   {% endif %}
+
+  The format hook reads Prettier's options only from .prettierrc.yaml. If the project
+  has them in another file, such as .prettierrc or package.json, move them there, as its
+  comments say. The hook runs no configuration that is code either: move
+  {% if 'typescript' in languages %}
+  an oxlint.config.ts to .oxlintrc.json, and
+  {% endif %}
+  a .markdownlint.cjs or .mjs to .markdownlint.jsonc.
   {% if not is_new and (react or postgres or languages | reject('equalto', 'go') | list) %}
 
   You chose no sample, so `make check` needs these to be in place:

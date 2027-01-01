@@ -59,6 +59,10 @@ list wins.
   update replaces, since a mistake there overwrites a project's own work.
 - `docs/harness.md` says why each control on this work exists. Read it before you
   change one.
+- Your sandbox cannot write some tracked files, such as those in `.claude/hooks/` and
+  `scripts/harness/`: `docs/harness.md` names them. A `git switch` or `git rebase` that
+  changes one leaves the old file there, and says "unable to unlink". So ask the user to
+  run it, and never commit such a leftover.
 - How to write Jinja is in `docs/research/jinja.md`, the rules at the top.
 - To decide something again, survey it again. How to write and keep a survey is in
   `.claude/rules/research.md`.

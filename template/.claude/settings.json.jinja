@@ -21,6 +21,7 @@
   "Read(!**/.env.example)",
   "Edit(/bin/**)",
   "Edit(/node_modules/**)",
+  "Edit(/scripts/harness/**)",
 ] + (["Edit(/.venv/**)"] if 'python' in languages else []) + [
   "Bash(git commit *--no-v*)",
   "Bash(git commit -n *)",
@@ -32,6 +33,11 @@
   "Read(**/*.tfvars)",
   "Read(**/*.tfvars.json)",
 ] if 'terraform' in languages else []) + extra_permissions.get("deny", []) %}
+{# The format hook runs what these name. No Edit rule, since they are the project's. #}
+{% set deny_write = ["./.githooks", "./.prettierrc.yaml"] + ([
+  "./.oxlintrc.json",
+  "./.oxlintrc.base.json",
+] if 'typescript' in languages else []) %}
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "attribution": { "commit": "", "pr": "", "sessionUrl": false },
@@ -63,7 +69,9 @@
 {% if local_ports or 'go' in languages %}
     "network": { "allowLocalBinding": true },
 {% endif %}
-    "filesystem": { "denyWrite": ["./.githooks"] },
+    "filesystem": {
+{{ array("denyWrite", deny_write, 6) }}
+    },
     "credentials": {
       "envVars": [
         { "name": "GH_TOKEN", "mode": "deny" },

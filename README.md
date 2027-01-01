@@ -101,6 +101,12 @@ looks for it; Copier's last message names the places. If one is missing, such as
 `infra/` for Terraform, answer yes, and delete what you do not need. An `AGENTS.md` or
 `package.json` that the project already had stays as it is: add what the template's has.
 
+The format hook reads Prettier's options only from `.prettierrc.yaml`: move them there
+from any other file, such as `.prettierrc` or `package.json`, as its comments say, and
+delete them where they were. It runs no configuration that is code, so move an
+`oxlint.config.ts` to `.oxlintrc.json`, and a `.markdownlint.cjs` or `.mjs` to
+`.markdownlint.jsonc`.
+
 ## Update a project
 
 Read "When you update" in the [notes](https://github.com/palebluedot4/nebula/releases)
