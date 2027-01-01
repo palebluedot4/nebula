@@ -99,15 +99,17 @@ looks for it; Copier's last message names the places. If one is missing, such as
 
 ## Update a project
 
-On a branch with a clean working tree:
+Read "When you update" in the [notes](https://github.com/palebluedot4/nebula/releases)
+of each version since yours: a step may come before the update. Then, on a branch with a
+clean working tree:
 
 ```sh
 make template-update
 ```
 
-Read the diff, then commit it. Use this and not `copier update`, which succeeds
-even when it leaves a conflict or drops an edit; this command looks for both.
-Never edit `.copier-answers.yml` by hand.
+Read the diff, and commit it. Use this and not `copier update`, which succeeds even when
+it leaves a conflict or drops an edit; this command looks for both. Never edit
+`.copier-answers.yml` by hand.
 
 To change an answer, such as to add a language, pass it on:
 

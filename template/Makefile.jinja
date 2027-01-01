@@ -258,7 +258,8 @@ outdated: ## Updates; for Go with their dates, the others have waited 7 days (ne
 {% if 'go' in languages %}
 	go list -m -u -f '{% raw %}{{if and .Update (not .Indirect)}}{{.Path}} {{.Version}} -> {{.Update.Version}} ({{.Update.Time.Format "2006-01-02"}}){{end}}{% endraw %}' all
 {% endif %}
-	uvx copier@9.19.3 check-update --quiet || echo "The template has a newer version, or could not be read."
+	uvx copier@9.19.3 check-update --quiet \
+		|| echo "The template has a newer version, or could not be read. Its notes: https://github.com/palebluedot4/nebula/releases"
 
 .PHONY: audit
 audit: {{ "govulncheck " if 'go' in languages }}## Known vulnerabilities in what is locked (network)
@@ -274,7 +275,7 @@ govulncheck: ## Known vulnerabilities that the Go code reaches (network)
 {% endif %}
 
 .PHONY: template-update
-template-update: installed ## Take the template's changes, on a branch (network)
+template-update: installed ## Take the template's changes, on a branch, after reading its notes (network)
 	$(NODE) scripts/harness/template-update.ts
 
 # The first line's message is for a clone where nothing is installed yet.

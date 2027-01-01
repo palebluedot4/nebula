@@ -229,7 +229,7 @@ A dirty local template with `--vcs-ref HEAD` includes uncommitted changes, with 
 
 ## 6. Versioning and rollout
 
-- **Tags:** Copier picks the newest PEP 440 tag; `--vcs-ref` chooses another (<https://copier.readthedocs.io/en/stable/updating/>). Suggested meaning: patch = no action, minor = new files or checks, major = the owner must do something. Publish an upgrade note for each major.
+- **Tags:** Copier picks the newest PEP 440 tag; `--vcs-ref` chooses another (<https://copier.readthedocs.io/en/stable/updating/>). What each number means, and the notes that go with a version, are in [release-notes.md](release-notes.md).
 - **`copier check-update`** (tested): exit 0 even when an update exists; `--quiet` exits 2 when one exists; `--output-format json` gives `update_available`. Scripts must use `--quiet` or the JSON.
 - **Renovate** (documented, <https://docs.renovatebot.com/modules/manager/copier/>): reads `.copier-answers.yml`, uses `git-tags` and `pep440`, runs `copier update --skip-answered --defaults --vcs-ref <tag>`. Conflicts are reported on the PR, but the conflicted file is still committed to the branch, and silent edit loss is not checked (from the source linked in 1). So the gate's marker check must be a required CI check. `--trust` is used only if the self-hosted `allowScripts` is on. Whether the hosted app can run Copier: UNVERIFIED.
 - **Trust** (documented): tasks, migrations and Jinja extensions need `--trust` or an entry in the user's `settings.yml` (<https://copier.readthedocs.io/en/stable/settings/#trusted-locations>). That entry is machine-level, so it conflicts with "each project works on its own".
