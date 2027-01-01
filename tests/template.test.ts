@@ -219,6 +219,7 @@ const refused: Record<string, [answer: string, says: RegExp]> = {
     /only the keys/,
   ],
   "a scope that is not a string": ["commit_scopes=[1]", /Write a list/],
+  "a host that is not in a list": ["allowed_domains=a.test", /Write a list/],
   "an address in place of an account": [
     "github_owner=github.com/acme",
     /only the account's name/,
@@ -446,8 +447,25 @@ test("a project's own permission rules join the template's", () => {
     "Bash(gh pr merge *)",
     "Bash(make deploy *)",
   ]);
-  assert.deepEqual(get(get(settings, "sandbox"), "network"), {
+});
+
+/** Returns what the sandbox of a sample opens in the network. */
+function network(name: string): unknown {
+  const settings: unknown = JSON.parse(
+    read(rendered(name), ".claude/settings.json"),
+  );
+  return get(get(settings, "sandbox"), "network");
+}
+
+test("the sandbox opens what the answers say, and nothing else", () => {
+  assert.equal(network("plain"), undefined);
+  assert.deepEqual(network("go"), { allowLocalBinding: true });
+  assert.deepEqual(network("python"), {
+    allowedDomains: ["example.com", "*.example.org"],
+  });
+  assert.deepEqual(network("node"), {
     allowLocalBinding: true,
+    allowedDomains: ["example.com"],
   });
 });
 

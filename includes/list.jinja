@@ -1,0 +1,7 @@
+{# Says why an answer is not a list of strings, or nothing if it is one. A string
+   would become a list of its letters. #}
+{% macro problem(answer, example) -%}
+{% if answer is string or answer is mapping or answer is not iterable or answer | reject('string') | list -%}
+Write a list, such as {{ example }}.
+{%- endif %}
+{%- endmacro %}

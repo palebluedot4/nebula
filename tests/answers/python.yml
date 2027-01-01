@@ -3,3 +3,4 @@ project_name: sample-python
 description: A small Python package for tests
 languages: [python]
 public: true
+allowed_domains: [example.com, "*.example.org"]

@@ -204,6 +204,13 @@ local_ports:
   help: Does a test or a development server that Claude runs listen on a local port? In Go they may in any case
   default: false
 
+allowed_domains:
+  type: yaml
+  help: Hosts that commands in Claude's sandbox may reach, such as [example.com]. Each is also a way out for your files
+  default: []
+  validator: >-
+    {% from "includes/list.jinja" import problem %}{{ problem(allowed_domains, "[example.com]") }}
+
 scale:
   type: str
   help: Who uses it, how much, and who runs it? Every design is sized to this. Leave empty if undecided
@@ -232,9 +239,8 @@ commit_scopes:
   type: yaml
   help: Scopes that a commit message may name, such as [api, web]. Empty means that scopes are not used
   default: []
-  # A string would become a list of its letters.
   validator: >-
-    {% if commit_scopes is string or commit_scopes is mapping or commit_scopes is not iterable or commit_scopes | reject('string') | list %}Write a list, such as [api, web].{% endif %}
+    {% from "includes/list.jinja" import problem %}{{ problem(commit_scopes, "[api, web]") }}
 
 extra_permissions:
   type: yaml
