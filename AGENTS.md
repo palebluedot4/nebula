@@ -83,5 +83,7 @@ list wins.
   out.
 - No line credits an AI or a co-author: whoever commits a change answers for it.
 - Every claim in a commit message or a document is literally true.
-- A release is a tag, `v1.2.0`. A change that a project must react to is a major
-  version.
+- A release is a tag, `v1.2.0`, with a GitHub Release. Its notes start with what a
+  project must do when it updates.
+- A change that a project must react to is a major version, and before 1.0.0 a minor
+  one.
