@@ -174,6 +174,11 @@ function link(from: string, to: string): void {
     if (entry !== ".pins") symlinkSync(join(from, entry), join(to, entry));
 }
 
+/** Adds text at the end of a file. */
+export function append(s: Scratch, path: string, added: string): void {
+  s.write(path, s.read(path) + added);
+}
+
 /** Returns a copy of a sample, with this repository's tools in its place. */
 export function sample(t: TestContext, name: string): Scratch {
   const s = new Scratch(t);

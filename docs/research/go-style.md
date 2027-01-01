@@ -117,7 +117,11 @@ Neither goes past the go line in `go.mod`. A separate `go vet` step is redundant
 analyzers but `loopclosure`, which Go 1.22 made moot (ran). `copyloopvar` stays: it caught `i := i` in a three-clause loop, which `modernize` missed (ran).
 
 **No `extends`.** golangci-lint's [reference configuration][ref] has no such option, so the template owns the whole
-file. A project adds linters after a comment at the end of the list. Ran with `git merge-file`: a template change
+file. A project adds linters after a comment at the end of the list, and puts its exceptions where the examples below it
+are: `disable` wins over `enable`, and a rule under `exclusions` with `text` turns off one message (ran). An update
+merges around them, and conflicts only if the template changes the same examples, so it must leave those alone. They are
+not beside the comment at the end of the list, nor after `warn-unused`: projects from before v0.1.4 may have lines of
+their own there, and would get a conflict (ran). Ran with `git merge-file`: a template change
 elsewhere in the list merged cleanly; one at the same end conflicted, so the template must insert in the middle.
 
 ## 4. Text for `AGENTS.md`
@@ -200,6 +204,9 @@ version: "2"
 
 # An allowlist, never `default: all`: a release that adds linters must not turn a green gate red.
 linters:
+  # This project's exceptions replace the examples here, each with its reason.
+  # disable:
+  #   - godot # a whole linter
   default: standard
   enable:
     - bodyclose # bugs; silent where there is nothing to check
@@ -230,6 +237,11 @@ linters:
     - usetesting
     # This project's own linters go below this line.
   exclusions:
+    # rules:
+    #   - path: ^examples/ # a linter, in one directory
+    #     linters: [unused]
+    #   - linters: [revive] # one message of a linter
+    #     text: "^exported:"
     warn-unused: true
   settings:
     depguard:

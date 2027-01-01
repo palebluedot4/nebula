@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
-import { sample, samples } from "./support.ts";
+import { append, sample, samples, type Scratch } from "./support.ts";
 
 const component = (body: string, imports = "") =>
   `${imports}\nexport function Broken(props: { on: boolean; xs: string[] }) {\n${body}\n}\n`;
@@ -496,6 +496,143 @@ for (const [name, mistake] of Object.entries(mistakes))
     assert.notEqual(status, 0, "the check passed");
     assert.match(stdout + stderr, mistake.says);
   });
+
+/** Turns the examples in .golangci.yml, which are comments, into settings. */
+const enableExamples = (s: Scratch) => {
+  const path = ".golangci.yml";
+  const example = /^( *)# ( *(?:disable:|rules:|- |linters:|text:))/gm;
+  s.write(path, s.read(path).replaceAll(example, "$1$2"));
+};
+
+const replacing = (path: string, from: string, to: string) => (s: Scratch) => {
+  assert.ok(s.read(path).includes(from), `${path} has changed`);
+  s.write(path, s.read(path).replace(from, to));
+};
+
+const pythonName: Mistake = {
+  sample: "python",
+  check: "lint",
+  file: "src/sample_python/a.py",
+  content:
+    '"""A."""\n\n\ndef twoSum() -> int:\n    """Return 2."""\n    return 2\n',
+  says: /N802/,
+};
+
+// Where AGENTS.md says that a project makes its exceptions.
+const exceptions: Record<string, Mistake & { except: (s: Scratch) => void }> = {
+  "a linter in Go": {
+    sample: "go",
+    check: "lint",
+    file: "internal/a/a.go",
+    content: "// Package a is.\npackage a\n\n// F does nothing\nfunc F() {}\n",
+    says: /\(godot\)/,
+    except: enableExamples,
+  },
+  "a linter in one directory in Go": {
+    sample: "go",
+    check: "lint",
+    file: "examples/a.go",
+    content: "// Package a is.\npackage a\n\nfunc unused() {}\n",
+    says: /\(unused\)/,
+    except: enableExamples,
+  },
+  "one message of a linter in Go": {
+    sample: "go",
+    check: "lint",
+    file: "internal/a/a.go",
+    content: "// Package a is.\npackage a\n\nfunc Exported() {}\n",
+    says: /exported: .*\(revive\)/,
+    except: enableExamples,
+  },
+  "a rule in Python": {
+    ...pythonName,
+    except: (s) =>
+      append(s, "pyproject.toml", '\n[tool.ruff.lint]\nignore = ["N802"]\n'),
+  },
+  "a rule in one directory in Python": {
+    ...pythonName,
+    except: (s) =>
+      append(
+        s,
+        "pyproject.toml",
+        '\n[tool.ruff.lint.extend-per-file-ignores]\n"src/**" = ["N802"]\n',
+      ),
+  },
+  "a type check in Python": {
+    sample: "python",
+    check: "typecheck",
+    file: "src/sample_python/a.py",
+    content:
+      '"""A."""\n\n\nclass A(list[int]):\n    """A."""\n\n    def clear(self) -> None:\n        """Do nothing."""\n',
+    says: /reportImplicitOverride/,
+    except: replacing(
+      "pyproject.toml",
+      "[tool.pyright]\n",
+      "[tool.pyright]\nreportImplicitOverride = false\n",
+    ),
+  },
+  "a rule in TypeScript": {
+    check: "lint",
+    file: "src/broken.ts",
+    content: "export default 1;\n",
+    says: /no-default-export/,
+    except: replacing(
+      ".oxlintrc.json",
+      '"extends"',
+      '"rules": { "import/no-default-export": "off" },\n  "extends"',
+    ),
+  },
+  "a rule that the template sets for some files in TypeScript": {
+    check: "lint",
+    file: "src/two-sum.ts",
+    content: "export const a = 1;\n",
+    says: /filename-case/,
+    except: replacing(
+      ".oxlintrc.json",
+      '"extends"',
+      '"overrides": [{ "files": ["src/**"], "rules": { "unicorn/filename-case": "off" } }],\n  "extends"',
+    ),
+  },
+  "a rule in one directory of documents": {
+    check: "markdown-lint",
+    file: "docs/notes/a.md",
+    content: "# One\n\n### Three\n",
+    says: /MD001/,
+    except: (s) =>
+      s.write(
+        "docs/notes/.markdownlint.jsonc",
+        '{ "extends": "../../.markdownlint.jsonc", "MD001": false }\n',
+      ),
+  },
+  "a file's formatting": {
+    check: "format-check",
+    file: "src/broken.ts",
+    content: "export const a   = 1\n",
+    says: /broken\.ts/,
+    except: (s) => append(s, ".prettierignore", "src/broken.ts\n"),
+  },
+};
+for (const [name, exception] of Object.entries(exceptions))
+  test.concurrent(`a project can except ${name}`, async (t) => {
+    const s = sample(t, exception.sample ?? "react");
+    s.write(exception.file, exception.content);
+    const before = await s.start("make", [exception.check]);
+    assert.match(before.stdout + before.stderr, exception.says);
+    exception.except(s);
+    const { status, stdout, stderr } = await s.start("make", [exception.check]);
+    assert.equal(status, 0, stdout + stderr);
+  });
+
+test("a project can leave out a whole check", (t) => {
+  const s = sample(t, "react");
+  assert.match(s.run("make", ["-n", "check"]).stdout, /markdownlint/);
+  const line = "CHECKS := $(filter-out markdown-lint,$(CHECKS))\n";
+  append(s, "project.mk", line);
+  assert.ok(s.read("AGENTS.md").includes(line.trimEnd()));
+  const { stdout } = s.run("make", ["-n", "check"]);
+  assert.match(stdout, /oxlint/);
+  assert.doesNotMatch(stdout, /markdownlint/);
+});
 
 // `sqlc vet` runs only once the generated code is current, so each query is
 // planted with its code.

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { cpSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "vitest";
-import { node, rendered, root, Scratch } from "./support.ts";
+import { append, node, rendered, root, Scratch } from "./support.ts";
 
 const uvx = `shift\nexec "${join(root, ".venv/bin/copier")}" "$@"`;
 
@@ -56,9 +56,6 @@ async function setup(
   };
 }
 
-const append = (s: Scratch, path: string, text: string) =>
-  s.write(path, s.read(path) + text);
-
 test.concurrent("takes a change, and keeps the project's edits", async (t) => {
   const { s, commit, update } = await setup(t, (source) => {
     append(source, "template/.claude/rules/scope.md", "- **SC-4** New.\n");
@@ -78,6 +75,33 @@ test.concurrent("takes a change, and keeps the project's edits", async (t) => {
   assert.doesNotMatch(s.read("AGENTS.md"), /Only for new projects/);
   assert.match(s.read(".copier-answers.yml"), /_commit: v2\.0\.0/);
   assert.deepEqual(s.runs(join(s.bin, "make")), ["make setup check"]);
+});
+
+test.concurrent("keeps an exception to a Go check", async (t) => {
+  const path = ".golangci.yml";
+  const { s, commit, update } = await setup(
+    t,
+    (source) => {
+      const old = source.read(`template/${path}`);
+      const changed = old.replace(
+        "    - godot\n",
+        "    - godot\n    - iface\n",
+      );
+      assert.notEqual(changed, old);
+      source.write(`template/${path}`, changed);
+    },
+    "go",
+  );
+  const example = "  # disable:\n  #   - godot # a whole linter\n";
+  const own = "  disable:\n    - godot # Its comments are quotes.\n";
+  assert.ok(s.read(path).includes(example));
+  s.write(path, s.read(path).replace(example, own));
+  commit();
+
+  const { status, stderr } = await update();
+  assert.equal(status, 0, stderr);
+  assert.match(s.read(path), /- iface\n/);
+  assert.ok(s.read(path).includes(own));
 });
 
 test.concurrent("says which files conflict", async (t) => {
