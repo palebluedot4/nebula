@@ -102,11 +102,21 @@ looks for it; Copier's last message names the places. If one is missing, such as
 `infra/` for Terraform, answer yes, and delete what you do not need. An `AGENTS.md` or
 `package.json` that the project already had stays as it is: add what the template's has.
 
+> [!WARNING]
+> Where Copier overwrites a file of yours, your own lines are gone, those in `.gitignore`
+> first of all. Put them back from `git diff`, where the file's comments say that the
+> project's go, and read `git status` before the first commit: a private file may no
+> longer be ignored. The same holds for `.prettierignore` and, for Go, `.golangci.yml`.
+
 The format hook reads Prettier's options only from `.prettierrc.yaml`: move them there
 from any other file, such as `.prettierrc` or `package.json`, as its comments say, and
 delete them where they were. It runs no configuration that is code, so move an
 `oxlint.config.ts` to `.oxlintrc.json`, and a `.markdownlint.cjs` or `.mjs` to
 `.markdownlint.jsonc`.
+
+With PostgreSQL, a `sqlc.yaml` that was already there lacks the template's rules, and
+`make check` does not say so: copy them, and take `internal/postgres/schema_check.sql`
+with its test.
 
 ## Update a project
 
