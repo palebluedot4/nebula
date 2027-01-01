@@ -60,11 +60,8 @@ list wins.
 - `docs/harness.md` says why each control on this work exists. Read it before you
   change one.
 - How to write Jinja is in `docs/research/jinja.md`, the rules at the top.
-- An old survey is a starting point. To decide something again, survey it again.
-- A survey starts with the date its sources were read (`checked`), when to look again
-  (`look_by`, unless the subject is settled), the files that carry its answer
-  (`decides`) and the tools it depends on (`watches`). When the answer changes, change
-  those files with it. A survey that decides nothing is deleted.
+- To decide something again, survey it again. How to write and keep a survey is in
+  `.claude/rules/research.md`.
 - The cases that test a skill are in `evals/` beside it, with `results.md` as the
   record. A run is paid for from the plan: say what it costs and ask first.
 
