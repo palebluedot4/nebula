@@ -681,6 +681,22 @@ test.concurrent("make build keeps the program beside the site", async (t) => {
   assert.ok(existsSync(join(s.dir, "dist/web/index.html")));
 });
 
+// Otherwise a newer Go on this machine hides what the program is built with.
+test.for([
+  ["go 1.26.1", "-exec 'env GOTOOLCHAIN=go1.26.1+auto' "],
+  ["go 1.26.1\n\ntoolchain go1.27.5", "-exec 'env GOTOOLCHAIN=go1.27.5+auto' "],
+  // Go has no toolchain of this name.
+  ["go 1.27", ""],
+] as const)("govulncheck runs with the Go of %j", ([lines, option], t) => {
+  const s = sample(t, "go");
+  s.write("go.mod", s.read("go.mod").replace(/^go .*$/m, lines));
+  for (const target of ["govulncheck", "audit"]) {
+    const { stdout } = s.run("make", ["-n", target]);
+    const command = stdout.replaceAll(/ +/g, " ");
+    assert.ok(command.includes(`go run ${option}golang.org/x/vuln/`), stdout);
+  }
+});
+
 test("every check of the gate is tested, here or in self-check.test.ts", (t) => {
   const checks = ["react", "postgres"].flatMap((name) => {
     const { stdout } = sample(t, name).run("make", ["-n", "-p", "check"]);
