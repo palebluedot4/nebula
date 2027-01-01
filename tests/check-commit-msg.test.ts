@@ -100,17 +100,26 @@ test("--range checks each commit after the base, but not a bot's", (t) => {
     return s.git("rev-parse", "HEAD");
   };
   const script = join(rendered("node"), "scripts/harness/check-commit-msg.ts");
-  const check = (base: string, head: string) =>
-    s.run(node, [script, "--range", base, head]);
+  const check = (base: string, head: string, opener = "", main = "") =>
+    s.run(node, [script, "--range", base, head, opener, main]);
 
   const old = commit("Before the rules");
   const bot = commit(
     "Bump a from 1 to 2",
     "--author=dependabot[bot] <bot@example.com>",
   );
-  assert.equal(check(old, bot).status, 0, "a bot");
+  assert.equal(check(old, bot).status, 0, "a push with a bot's commit");
+  assert.equal(check(old, bot, "dependabot[bot]").status, 0, "a bot's request");
+  const claimed = check(old, bot, "octocat");
+  assert.equal(claimed.status, 1, "a person's request, in a bot's name");
+  assert.match(claimed.stderr, new RegExp(`^${bot} was refused`));
+  assert.match(claimed.stderr, /only in a pull request that the bot opened/);
+
+  assert.equal(check(old, bot, "octocat", bot).status, 0, "on main already");
+  assert.equal(check(old, bot, "octocat", old).status, 1, "not on main yet");
 
   const wrong = commit("Wrong");
+  assert.equal(check(old, wrong, "", wrong).status, 1, "a push to main");
   const right = commit("fix: a link");
   const got = check(old, right);
   assert.equal(got.status, 1);
