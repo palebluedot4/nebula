@@ -1,6 +1,6 @@
 # This repository's own answers: `make sync` uses them.
 project_name: nebula
-description: Copier template for starting and updating small Go, TypeScript, Python, Terraform and SQL projects
+description: Copier template that sets up checks, CI and Claude Code for small Go, TypeScript, Python and Terraform projects
 languages: [typescript]
 public: true
 # Copier is in .venv here, and the tests run it outside the sandbox.

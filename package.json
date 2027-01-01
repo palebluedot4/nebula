@@ -1,7 +1,7 @@
 {
   "name": "nebula",
   "private": true,
-  "description": "Copier template for starting and updating small Go, TypeScript, Python, Terraform and SQL projects",
+  "description": "Copier template that sets up checks, CI and Claude Code for small Go, TypeScript, Python and Terraform projects",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
