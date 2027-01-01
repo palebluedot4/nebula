@@ -17,8 +17,12 @@ in `README.md`.
 
 ## Commands
 
+{% if stop_hook %}
 - `make check`: the definition of done. Fast and offline; it also runs each time
   Claude stops.
+{% else %}
+- `make check`: the definition of done. Fast and offline. No hook runs it.
+{% endif %}
 - `make fmt`: formats and fixes everything in place.
 - `make setup`: installs the pinned tools and the git hook. The user runs it.
 - `make help`: the rest.
@@ -49,8 +53,9 @@ it.
   replacement.
 - Never open state, plan or `.tfvars` files: they can hold secrets.
 - Once `infra/` has a `.tfvars` file, `make check` fails for you on "Failed to read
-  variables file": your sandbox hides it. That is not a fault in the change. The Stop
-  hook runs the same check outside the sandbox.
+  variables file": your sandbox hides it. That is not a fault in the change. {{ "The Stop
+  hook runs the same check outside the sandbox." if stop_hook else "Ask the
+  user to run the same check outside the sandbox." }}
 
 {% endif %}
 ## Where rules are

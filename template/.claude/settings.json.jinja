@@ -100,7 +100,8 @@
           }
         ]
       }
-    ],
+    ]{{ "," if stop_hook }}
+{% if stop_hook %}
     "Stop": [
       {
         "hooks": [
@@ -113,5 +114,6 @@
         ]
       }
     ]
+{% endif %}
   }
 }

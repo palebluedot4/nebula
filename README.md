@@ -38,7 +38,8 @@ Linux and WSL2.
 - **One definition of done.** `make check` runs formatting, lint, types, tests and
   a check of the harness itself. It is offline, and every tool is pinned.
 - **Work that is checked while it is written.** Hooks format each file that Claude
-  writes, run `make check` before Claude stops, and check commit messages.
+  writes, run `make check` before Claude stops unless you say no to that, and check
+  commit messages.
 - **Accidents by an agent are less likely.** Most of Claude's commands run in a sandbox,
   which stops writes to your other projects and hides `.env` files, and a push asks
   first. It does not contain hostile code:

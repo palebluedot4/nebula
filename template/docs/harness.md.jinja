@@ -47,10 +47,17 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
   `.prettierrc.yaml`{{ ", `.oxlintrc.json` and `.oxlintrc.base.json`" if 'typescript' in languages }}.
   Claude Code itself adds `.claude/settings.json` and `.claude/skills/`
 - **Misses:** File tools, hooks, `git push` and some `gh` commands run outside it. The
+{% if stop_hook %}
   largest gap is the Stop hook: it runs `make check`, and with it any test or script
   that Claude wrote, with the user's own rights. Smaller ones are a file of this project
   that the configuration above names, such as a plugin, and a push from a linked
   worktree, which runs its `.githooks/`
+{% else %}
+  largest gap is a person who runs `make check`, and with it any test or script that
+  Claude wrote, with their own rights. Smaller ones are a file of this project that
+  the configuration above names, such as a plugin, and a push from a linked worktree,
+  which runs its `.githooks/`
+{% endif %}
 - **Needs:** macOS, or Linux or WSL2 with `bubblewrap` and `socat`: Claude Code does
   not start here without it. The user runs `make setup` and `make template-update`,
   which need the network and write files that it protects, and any Git command that
@@ -93,11 +100,15 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
 ### `make check`
 
 - **Why:** Work called done that is not. One definition of done, the same for a
+{% if stop_hook %}
   person and an agent, fast enough for every stop. Anthropic advises giving an
   agent a check that it can run
+{% else %}
+  person and an agent. Anthropic advises giving an agent a check that it can run
+{% endif %}
 - **Proof:** For each check, a file with one mistake must fail, in the template's
   tests
-- **Misses:** What no check looks at, such as whether a document is true
+- **Misses:** What no check looks at, such as whether a document is true{{ ".\n  And a red gate, when nobody asks for it: no hook runs it" if not stop_hook }}
 
 ### Format hook, `.claude/hooks/format.ts`
 
@@ -110,6 +121,7 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
   the tools and options of the directory that the session started in, without those
   for some paths{{ ", and it leaves\n  oxlint to the gate" if 'typescript' in languages }}
 
+{% if stop_hook %}
 ### Stop hook, `.claude/hooks/stop-check.sh`
 
 - **Why:** An agent that finishes on a red gate. Anthropic's advice, as above
@@ -118,6 +130,7 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
   timeout lets go too. It runs after a commit, not before. It checks the worktree that
   Claude is in, and not those of its subagents
 
+{% endif %}
 ### Commit message hook, `.githooks/commit-msg`
 
 - **Why:** Commit messages that drift from one format, and lines that credit an AI.
@@ -201,6 +214,6 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
 - **An agent that cleans up on a schedule:** the same clean-up is asked for a third
   time, and somebody will read its pull requests. Each run uses up the plan.
 - **Agents that work for hours with nobody watching:** a container or a machine of their
-  own. Until then the Stop hook runs the code they wrote with the user's own rights.
+  own. Until then {{ "the Stop hook runs the code they wrote" if stop_hook else "a person who runs `make check` runs their code" }} with the user's own rights.
 - **Skills or subagents of this project's own:** the same procedure is asked for a
   third time.

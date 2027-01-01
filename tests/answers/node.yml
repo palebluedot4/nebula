@@ -6,6 +6,7 @@ languages: [typescript]
 react: false
 local_ports: true
 allowed_domains: [example.com]
+stop_hook: false
 public: false
 license: none
 ci: false
