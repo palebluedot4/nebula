@@ -2,6 +2,7 @@
 checked: 2027-01-01
 decides:
   - AGENTS.md
+  - template/.claude/rules/research.md
 ---
 
 # Keeping a growing folder of surveys findable and true
@@ -15,7 +16,7 @@ All sources were read on 2027-01-01, those on GitHub at the commit in their link
 - **Keep one flat folder, named by subject, with no index yet.** Give each survey a header of at most four fields.
 - **Separate looking from rechecking.** A look takes minutes: did anything named in the survey change in a way that matters? A recheck reopens sources, and happens only when a look or an event says so.
 - **Events come first, a date second.** A major version, a failed check or a reopened decision triggers a look. A `look_by` date, only on surveys whose subject moves, catches changes that announce themselves nowhere.
-- **Built so far: the header, kept by hand.** The script, the `make` target and the rule file below are a proposal. Build them when a broken header or a missed date has done harm.
+- **Built so far: the header, kept by hand, and the rule file.** Until 2027-01-01 the rule file was a proposal too. It is now in the template, because five projects of the same maintainer keep surveys too, and only one of them had a rule file for it. The script and the `make` target below are a proposal. Build them when a broken header or a missed date has done harm.
 - **A changed conclusion travels in one pull request:** survey, rule and config together, then a template release, then `copier update` in each project that wants it.
 
 ## What an earlier rule set got right, and what a template changes
@@ -27,8 +28,8 @@ The same maintainer's earlier rules, for a single application, recheck a survey 
 | Recheck only the claims the decision rests on    | **Holds**                                                                                                                                                                                            |
 | A survey is a dated record; config and rules win | **Holds**, but a disagreement is also a fault to fix: one of the two is out of date                                                                                                                  |
 | Delete what nothing rests on; Git is the archive | **Holds**                                                                                                                                                                                            |
-| Trim to 300 lines                                | **Holds** as a judgement. About a third of the surveys here are over it                                                                                                                              |
-| Whatever cites a survey is its status            | **Reversed.** Shipped files land in projects that have no `docs/research/`, so a relative link there is broken. The survey names the files instead (`decides`)                                       |
+| Trim to 300 lines                                | **Holds** as a judgement. 8 of the 29 surveys here are over it                                                                                                                                       |
+| Whatever cites a survey is its status            | **Reversed.** Shipped files land in projects that have none of these surveys, so a relative link there is broken. The survey names the files instead (`decides`)                                     |
 | Recheck only when the decision is reopened       | **Too weak.** Work on an application keeps reopening its decisions. A template's config sits untouched while its subject moves, and an error is copied into every project                            |
 | Dependency bots report the releases that matter  | **Partly.** Renovate's default patterns end in `package\.json$` and `pyproject\.toml$` ([npm][ren-npm], [pep621][ren-pep]), so they miss `*.jinja` manifests. Dependabot is the same: **UNVERIFIED** |
 | No front matter                                  | **Changed**, because the fields are then found in one place. The first five surveys stated their date in three wordings                                                                              |
@@ -46,12 +47,12 @@ The same maintainer's earlier rules, for a single application, recheck a survey 
 
 **Status.** ADRs need a field, because an accepted one "becomes immutable" and stays when another supersedes it ([AWS][aws-adr], [Microsoft][ms-adr], [MADR][madr]). Here a survey is either in force and present, or deleted, so a status would only repeat that.
 
-| Field     | Would be read by               | Meaning                                                                           |
-| --------- | ------------------------------ | --------------------------------------------------------------------------------- |
-| `checked` | the reader, first; the gate    | The day every claim the decision rests on was last opened at its source           |
-| `decides` | the gate: each path must exist | The files that carry the conclusion. Empty means delete                           |
-| `watches` | `make research TOOL=ruff`      | Tools whose major version prompts a look. Omit if none                            |
-| `look_by` | the note after the gate        | When to look if no event has come. Omit if the subject is settled, such as a name |
+| Field     | Would be read by               | Meaning                                                                                                           |
+| --------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `checked` | the reader, first; the gate    | The day every claim the decision rests on was last opened at its source                                           |
+| `decides` | the gate: each path must exist | The files that carry the conclusion. Empty while the question is open, or if the answer is to leave something out |
+| `watches` | `make research TOOL=ruff`      | Tools whose major version prompts a look. Omit if none                                                            |
+| `look_by` | the note after the gate        | When to look if no event has come. Omit if the subject is settled, such as a name                                 |
 
 **When each is worth it (judgement):** header now, since a dozen are easier to convert than 40; generated index the first time the wrong survey is read or a second one is written on the same subject; subfolders only when a second kind of document arrives.
 
@@ -120,7 +121,7 @@ OpenAI's "doc-gardening" agent finds documentation "that does not reflect the re
 
 ## 5. Delete, merge, archive
 
-- **Delete** when `decides` would be empty: the choice was dropped, or the survey led to nothing. Google: "Default to delete", since "Stragglers can always be recovered" ([best practices][g-best]). The commit message says where the conclusion went.
+- **Delete** when nothing rests on it: the choice was dropped or replaced. A reasoned "no" or "not yet" stays, with `decides: []`, or the question is researched again. Google: "Default to delete", since "Stragglers can always be recovered" ([best practices][g-best]). The commit message says where the conclusion went.
 - **Merge** when two surveys decide the same file and a change to one means reading the other. Keep the older name.
 - **Keep** a settled survey that still explains a choice. Without `look_by` it costs nothing.
 - **No `archive/` folder:** a search by Claude would still find it. Decision logs do keep old entries, "never deleted" at [Backstage][backstage], because they record what was decided. A survey records what was true.
@@ -139,12 +140,12 @@ The Radar puts it plainly: outdated documents "consume valuable context and prov
 
 ### Stage 1: proposed
 
-Only the header of point 1 is in use. Points 2 and 3 are not built.
+Points 1 and 3 are in use. Point 2 is not built.
 
 1. Flat folder, subject names, no index and no `README.md`. Add the header to every survey; a sample is below. Write today's date only where the sources were reopened today.
 2. Add the script below to `make check`, and `make research TOOL=<name>` to run it with a tool.
-3. Write `.claude/rules/research.md`, about 15 lines: point 2 of section 6, the seven steps of section 3, the 300-line limit and when to delete.
-4. A survey is merged in the pull request that carries out its decision, so `decides` is never a promise.
+3. Write `.claude/rules/research.md`: point 2 of section 6, what section 3 says of `checked` and of a changed answer, and when to delete. It leaves out the 300-line limit, which 8 of the 29 surveys here are over, and the steps that concern only a template.
+4. A survey is merged in the pull request that carries out its decision, so `decides` is never a promise. One whose question is open, or whose answer is to leave something out, has `decides: []`.
 5. Once a quarter, ask Claude to look at whatever the note lists. For 12 surveys (4 fast, 5 medium, 3 settled) that is about 26 looks a year in four sittings, against 48 full rechecks.
 
 The header, for this survey:
@@ -160,7 +161,7 @@ watches: claude-code, github-actions
 ---
 ```
 
-The script, written for a `decides` on one line:
+The script, written for a `decides` on one line, and before it could be empty:
 
 ```js
 // node scripts/research.mjs [tool]: check survey headers; with a tool, list the surveys that watch it.
