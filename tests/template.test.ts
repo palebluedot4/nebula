@@ -493,6 +493,13 @@ test("a project without the Stop hook does not speak of one", () => {
     assert.match(read(rendered("plain"), path), stop, path);
 });
 
+const harness = (name: string) => read(rendered(name), "docs/harness.md");
+
+test("without CI, docs/harness.md says that a skipped hook goes unseen", () => {
+  assert.match(harness("node"), /nothing catches a skipped hook/);
+  assert.doesNotMatch(harness("plain"), /nothing catches a skipped hook/);
+});
+
 // What Copier cannot do for a project that had files of its own.
 test.for([
   ["postgres", "false", [/\.gitignore first/, /\.golangci/, /schema_check/]],
