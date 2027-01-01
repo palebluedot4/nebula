@@ -9,7 +9,9 @@ export default defineConfig({
     globalSetup: "tests/render.ts",
     // A leftover .only would otherwise skip the other tests and still pass.
     allowOnly: false,
-    // Most tests run a real tool in a real project.
-    testTimeout: 60_000,
+    // Most tests run a real tool in a real project. On a new CI runner Go first
+    // compiles its standard library, which slows the tests beside it too: one
+    // test took 94 seconds.
+    testTimeout: 300_000,
   },
 });
