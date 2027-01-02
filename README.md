@@ -85,7 +85,7 @@ my-project/
 ├── .claude/
 │   ├── settings.json    sandbox, permissions and hooks
 │   ├── rules/           one file per subject; most load only with their files
-│   └── skills/          review-change, for before a change is called finished
+│   └── skills/          review-change, for a finished change, and release
 ├── .githooks/           the commit message check
 ├── .github/             CI and Dependabot
 └── scripts/harness/     what the hooks and the Makefile run

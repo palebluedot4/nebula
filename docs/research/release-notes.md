@@ -1,6 +1,7 @@
 ---
 checked: 2027-01-01
 decides:
+  - template/.claude/skills/release/SKILL.md
   - AGENTS.md
   - README.md
   - template/Makefile.jinja
@@ -18,7 +19,9 @@ Read on 2027-01-01. "Judgment" marks my own conclusion.
 - **Before what changed, what a project must do.** The section "When you update" is in every version but the first, and says so if the answer is nothing. Only a security fix stands before it.
 - **Group the rest as Keep a Changelog does,** leaving out the empty groups. An entry says what is different for a project, or for a new one, and not what a commit did.
 - **The title is the version, and the last line links the comparison** with the version before.
-- **No `CHANGELOG.md`, and no generated list of pull requests.** The form to fill in is under [Ready to use](#ready-to-use).
+- **No `CHANGELOG.md`, and no generated list of pull requests.** The form to fill in is in the [`release` skill](../../template/.claude/skills/release/SKILL.md), which every project gets. What this template adds to it is under [Ready to use](#ready-to-use).
+
+Corrected on 2027-01-02. The form and the commands stood here, for this repository alone. Other projects publish versions too, so they moved into the skill, as this survey said they would.
 
 ## 1. What the authorities ask
 
@@ -81,13 +84,9 @@ The first row that fits decides. A new check that fails what a project already h
 
 ## Ready to use
 
+The skill has the form, the version table and the commands. In a release of this template, "When you update" reads:
+
 ```markdown
-What this version is for, and who should take it, in one or two sentences.
-
-## Security
-
-- What was possible, in which versions, with a link to the advisory.
-
 ## When you update
 
 From v0.1.0. From an older version, also read the notes of each version between before you start.
@@ -96,40 +95,16 @@ From v0.1.0. From an older version, also read the notes of each version between 
 - **Update:** run `make template-update`.
 - **After:** what the command cannot do, and how to see that it worked.
 - **Yours to take:** what changed in a file that the project owns, such as `AGENTS.md`, which the command only prints.
-
-## Added
-
-## Changed
-
-## Deprecated
-
-## Fixed
-
-## Removed
-
-**Full changelog:** https://github.com/palebluedot4/nebula/compare/v0.1.0...v0.1.1
 ```
 
-- Write each paragraph and each entry on one line: GitHub shows a line break in the notes as one.
-- Leave out each section without an entry, except "When you update". Without a **Before**, an **After** and a **Yours to take** it says: "There is nothing else to do."
-- The first version has no "When you update", and its last line links its commits.
+- Without a **Before**, an **After** and a **Yours to take** it says: "There is nothing else to do."
 - An entry that concerns only new projects says so. A version that changes nothing in any project says that in its first sentence, and lists what changed here under "Changed".
-
-```sh
-git tag -a v0.1.1 -m v0.1.1 <commit> # on main, with CI passed
-git push origin v0.1.1
-gh release create v0.1.1 --verify-tag --title v0.1.1 --notes-file <file>
-
-# To correct the notes later
-gh release edit v0.1.1 --notes-file <file>
-```
 
 Claude can run the two `gh release` commands, and is asked to wait for the user's yes each time. Each has to stand alone, without a `cd`, a pipe or a second command, or it stays in the sandbox, where `gh` fails on macOS ([sandbox.md](sandbox.md)).
 
 ## What would change this
 
 - Somebody else maintains a part, or pull requests come from others: the generated list would then name people.
-- A second project publishes versions: the form moves into the template.
 
 [autonotes]: https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes
 [badge]: https://www.bestpractices.dev/en/criteria/0

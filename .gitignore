@@ -21,9 +21,9 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
 
-# This project's own, below this line
-/.venv
-
 # Raw results of skill evals: they hold paths of this machine. The record is
 # results.md beside the cases
-**/evals/results/
+**/.claude/skills/**/evals/results/
+
+# This project's own, below this line
+/.venv

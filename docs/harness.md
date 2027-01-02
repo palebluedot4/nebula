@@ -90,6 +90,14 @@ The controls are those of the template itself, which `make sync` copies from
 - **Misses:** A file written through a shell command does not load its rule
 - **Remove when:** A linter gets the rule
 
+### Skill `release`, in `.claude/skills/`
+
+- **Why:** Release notes written from memory or from commit titles, and a tag on a commit
+  that no check has passed. Anthropic advises a skill for a procedure
+- **Proof:** Its cases, in `template/.claude/skills/release/evals/`: the version and the
+  form of the notes follow the skill. No case had a shell, so the commands are not tested
+- **Misses:** Claude can forget to use it
+
 ## Sensors, computational
 
 ### `make check`
