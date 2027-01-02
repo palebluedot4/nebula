@@ -3,6 +3,7 @@ checked: 2027-01-01
 look_by: 2027-04-01
 decides:
   - template/.claude/skills/review-change/evals
+  - template/.claude/skills/release/evals
   - .gitignore
 watches: claude-code
 ---
