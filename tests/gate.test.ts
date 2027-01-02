@@ -393,63 +393,75 @@ test.runIf(process.platform === "darwin")(
   },
 );
 
-test("files that only this clone ignores are left alone", (t) => {
-  const s = sample(t, "react");
-  s.write(".git/info/exclude", "/notes/\n");
-  const bad = "#bad\n*  a\n";
-  s.write("notes/a.md", bad);
-  s.write("notes/a.sh", "echo $1\n");
-  const checks = ["format-check", "markdown-lint", "shell-lint"];
-  const { status, stdout, stderr } = s.run("make", ["-k", ...checks]);
-  assert.equal(status, 0, stdout + stderr);
-  assert.equal(s.run("make", ["fmt"]).status, 0);
-  assert.equal(s.read("notes/a.md"), bad);
-});
+test.concurrent(
+  "files that only this clone ignores are left alone",
+  async (t) => {
+    const s = sample(t, "react");
+    s.write(".git/info/exclude", "/notes/\n");
+    const bad = "#bad\n*  a\n";
+    s.write("notes/a.md", bad);
+    s.write("notes/a.sh", "echo $1\n");
+    const checks = ["format-check", "markdown-lint", "shell-lint"];
+    const { status, stdout, stderr } = await s.start("make", ["-k", ...checks]);
+    assert.equal(status, 0, stdout + stderr);
+    assert.equal((await s.start("make", ["fmt"])).status, 0);
+    assert.equal(s.read("notes/a.md"), bad);
+  },
+);
 
 // Nothing in this name is a pattern, or an option.
-test("markdown-lint and format-check read a file with an odd name", (t) => {
-  const s = sample(t, "react");
-  s.write("-a [b]/!c (d) 中.md", "#bad\n*  a\n");
-  for (const check of ["format-check", "markdown-lint"]) {
-    const { status, stdout, stderr } = s.run("make", [check]);
-    assert.notEqual(status, 0, check);
-    assert.match(stdout + stderr, /!c \(d\) 中\.md/);
-  }
-});
+test.concurrent(
+  "markdown-lint and format-check read a file with an odd name",
+  async (t) => {
+    const s = sample(t, "react");
+    s.write("-a [b]/!c (d) 中.md", "#bad\n*  a\n");
+    for (const check of ["format-check", "markdown-lint"]) {
+      const { status, stdout, stderr } = await s.start("make", [check]);
+      assert.notEqual(status, 0, check);
+      assert.match(stdout + stderr, /!c \(d\) 中\.md/);
+    }
+  },
+);
 
 // A markdownlint file beside it makes its directory the one that patterns in
 // "ignores" start from.
-test("a skill stays as installed, also with a markdownlint file", (t) => {
-  const s = sample(t, "react");
-  const skill = ".claude/skills/other";
-  const bad = "# A\n\n### B\n\n\n- c\n";
-  s.write(`${skill}/.markdownlint.json`, "{}\n");
-  s.write(`${skill}/SKILL.md`, bad);
-  s.write(".prettierignore", `${s.read(".prettierignore")}${skill}/\n`);
-  const { status, stdout, stderr } = s.run("make", ["markdown-lint"]);
-  assert.equal(status, 0, stdout + stderr);
-  assert.equal(s.run("make", ["fmt"]).status, 0);
-  assert.equal(s.read(`${skill}/SKILL.md`), bad);
-});
+test.concurrent(
+  "a skill stays as installed, also with a markdownlint file",
+  async (t) => {
+    const s = sample(t, "react");
+    const skill = ".claude/skills/other";
+    const bad = "# A\n\n### B\n\n\n- c\n";
+    s.write(`${skill}/.markdownlint.json`, "{}\n");
+    s.write(`${skill}/SKILL.md`, bad);
+    s.write(".prettierignore", `${s.read(".prettierignore")}${skill}/\n`);
+    const { status, stdout, stderr } = await s.start("make", ["markdown-lint"]);
+    assert.equal(status, 0, stdout + stderr);
+    assert.equal((await s.start("make", ["fmt"])).status, 0);
+    assert.equal(s.read(`${skill}/SKILL.md`), bad);
+  },
+);
 
-test("make fmt goes on after a problem that has no fix", (t) => {
-  const s = sample(t, "react");
-  s.write("docs/a.md", "# A\n\n[x]()\n");
-  s.write("src/a.ts", "export const a  =  1;\n");
-  assert.equal(s.run("make", ["fmt"]).status, 0);
-  assert.equal(s.read("src/a.ts"), "export const a = 1;\n");
-});
+test.concurrent(
+  "make fmt goes on after a problem that has no fix",
+  async (t) => {
+    const s = sample(t, "react");
+    s.write("docs/a.md", "# A\n\n[x]()\n");
+    s.write("src/a.ts", "export const a  =  1;\n");
+    assert.equal((await s.start("make", ["fmt"])).status, 0);
+    assert.equal(s.read("src/a.ts"), "export const a = 1;\n");
+  },
+);
 
 // What a linter's fix writes still has to be laid out.
-test("format-check passes after make fmt", (t) => {
+test.concurrent("format-check passes after make fmt", async (t) => {
   const s = sample(t, "react");
   s.write(
     "src/shape.ts",
     "export type Shape = { width: number; height: number };\n",
   );
-  assert.equal(s.run("make", ["fmt"]).status, 0);
+  assert.equal((await s.start("make", ["fmt"])).status, 0);
   assert.match(s.read("src/shape.ts"), /interface/);
-  const { status, stdout, stderr } = s.run("make", ["format-check"]);
+  const { status, stdout, stderr } = await s.start("make", ["format-check"]);
   assert.equal(status, 0, stdout + stderr);
 });
 
@@ -652,7 +664,7 @@ for (const [name, [query, rule]] of Object.entries(queries))
     const s = sample(t, "postgres");
     const kind = query.startsWith("SELECT") ? "many" : "exec";
     s.write("internal/notes/queries.sql", `-- name: Q :${kind}\n${query};\n`);
-    assert.equal(s.run("make", ["sqlc"]).status, 0);
+    assert.equal((await s.start("make", ["sqlc"])).status, 0);
     const { status, stdout, stderr } = await s.start("make", ["sqlc-check"]);
     assert.notEqual(status, 0, "the check passed");
     assert.match(stdout + stderr, new RegExp(rule));
