@@ -17,7 +17,7 @@ Surveyed 2027-01-01 with Claude Code 2.1.358 (2026-12-24). **[T]** was run that 
 
 ## Answer
 
-- **Ship a strict sandbox with almost no openings:** `enabled`, `failIfUnavailable`, `allowUnsandboxedCommands: false`, `autoAllowBashIfSandboxed: false`, four narrow `excludedCommands` and two hidden token variables.
+- **Ship a strict sandbox with almost no openings:** `enabled`, `failIfUnavailable`, `allowUnsandboxedCommands: false`, `autoAllowBashIfSandboxed: false`, a few narrow `excludedCommands` and two hidden token variables.
 - **No allowed domains unless a project names some, no writable home folders, no weaker modes.** People install outside the sandbox with `make setup` and `make tools`. In auto mode Claude can still name the hosts one command needs, and the classifier reviews them.
 - **Caches go to `/tmp/claude`,** which the sandbox already lets commands write to, through `env`. No cache folder in the home directory needs opening.
 - **Local ports are opened per language,** not in the shared file. Terraform providers need a Unix socket, which `allowLocalBinding` does not open.
@@ -33,7 +33,7 @@ Surveyed 2027-01-01 with Claude Code 2.1.358 (2026-12-24). **[T]** was run that 
 | `failIfUnavailable`                                                                                                            | Claude Code exits if the sandbox cannot start               | `false`: runs unsandboxed              | Any*                                                | **Ship `true`**; say so in the README                                                              |
 | `allowUnsandboxedCommands`                                                                                                     | Lets Claude retry a command outside                         | `true`                                 | Any                                                 | **Ship `false`**; otherwise auto mode's classifier can approve the retry with no prompt            |
 | `autoAllowBashIfSandboxed`                                                                                                     | Approves sandboxed commands without a prompt                | `false`; was `true` before 2.1.325 [1] | Any                                                 | **Ship `false`**: an omitted key changed meaning in 2026                                           |
-| `excludedCommands`                                                                                                             | Runs matching commands outside                              | none                                   | Any*                                                | **Ship four**, section 3                                                                           |
+| `excludedCommands`                                                                                                             | Runs matching commands outside                              | none                                   | Any*                                                | **Ship a few**, section 3                                                                          |
 | `filesystem.allowWrite`                                                                                                        | More writable folders                                       | none                                   | Any*                                                | Leave out                                                                                          |
 | `filesystem.denyWrite`                                                                                                         | Read-only folders inside the project                        | none                                   | Any                                                 | For what hooks run or read as code and Claude may still edit; `Edit` deny rules fill the same list |
 | `filesystem.denyRead`                                                                                                          | Unreadable paths                                            | none                                   | Any                                                 | Leave out; `Read` deny rules fill it                                                               |
@@ -88,15 +88,15 @@ A rule and the sandbox also work together: a `Read` or `Edit` deny rule becomes 
 
 Rules worth shipping:
 
-| Rule                                                                                        | Reason                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ask `Bash(git push *)`, `Bash(git -* push*)`                                                | The last step a person sees. Together they cover a plain force push, and one with a flag before `push`, such as `git -C . push`                                                                                                    |
-| ask `Bash(gh pr merge *)`, `Bash(gh pr -*)`                                                 | Publishes to `main`. Anthropic's example denies it. The second is for a flag before `merge`, such as `gh pr -R a/b merge`                                                                                                          |
-| ask `Bash(gh release *)`                                                                    | Creating, editing and deleting one each publish at once. Reading one asks too, which one rule for all is worth [J]                                                                                                                 |
-| ask `Bash(gh * --body-file*)`, `Bash(gh * -F*)`, `Bash(gh * --template*)`, `Bash(gh * -T*)` | The text comes from a file, and outside the sandbox that can be `.env` [J]                                                                                                                                                         |
-| deny `Read(**/.env)`, `Read(**/.env.*)`, then `Read(!**/.env.example)`                      | A secret in the transcript cannot be taken back. The `!` form is [documented](https://code.claude.com/docs/en/permissions#special-characters-and-negation) for rules of the same file; its effect inside the sandbox is UNVERIFIED |
-| deny `Edit(/bin/**)`, `Edit(/node_modules/**)`, `Edit(/scripts/harness/**)`                 | Hooks run these programs outside the sandbox, and Git does not show a change in the first two                                                                                                                                      |
-| deny `Bash(git commit *--no-v*)`, `Bash(git commit -n *)`                                   | Skipping the hook is the usual shortcut. `git commit -nm` gets past; CI is the backstop, and without CI there is none                                                                                                              |
+| Rule                                                                                                  | Reason                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ask `Bash(git push *)`, `Bash(git -* push*)`                                                          | The last step a person sees. Together they cover a plain force push, and one with a flag before `push`, such as `git -C . push`                                                                                                    |
+| ask `Bash(gh pr merge *)`, `Bash(gh pr -*)`                                                           | Publishes to `main`. Anthropic's example denies it. The second is for a flag before `merge`, such as `gh pr -R a/b merge`                                                                                                          |
+| ask `Bash(gh release -*)`, and `create`, `delete`, `delete-asset`, `edit`, `new` and `upload` by name | Each changes at once what others see. The first is for a flag before the subcommand. Reading one does not ask                                                                                                                      |
+| ask `Bash(gh * --body-file*)`, `Bash(gh * -F*)`, `Bash(gh * --template*)`, `Bash(gh * -T*)`           | The text comes from a file, and outside the sandbox that can be `.env` [J]                                                                                                                                                         |
+| deny `Read(**/.env)`, `Read(**/.env.*)`, then `Read(!**/.env.example)`                                | A secret in the transcript cannot be taken back. The `!` form is [documented](https://code.claude.com/docs/en/permissions#special-characters-and-negation) for rules of the same file; its effect inside the sandbox is UNVERIFIED |
+| deny `Edit(/bin/**)`, `Edit(/node_modules/**)`, `Edit(/scripts/harness/**)`                           | Hooks run these programs outside the sandbox, and Git does not show a change in the first two                                                                                                                                      |
+| deny `Bash(git commit *--no-v*)`, `Bash(git commit -n *)`                                             | Skipping the hook is the usual shortcut. `git commit -nm` gets past; CI is the backstop, and without CI there is none                                                                                                              |
 
 **Left out:** rules on `git config` and forced pushes (covered above); on `gh repo`, `gh api` and `gh gist` (no longer excluded, so on macOS they fail in the sandbox [T]; elsewhere the classifier decides); on `git reset --hard` and `git clean` (the classifier blocks them, and Anthropic's example denies them, so this is a close call [J]); and allow rules, which skip the classifier.
 
@@ -177,7 +177,13 @@ So the hook runs only the tools of the directory that the session started in, pa
       "Bash(git -* push*)",
       "Bash(gh pr merge *)",
       "Bash(gh pr -*)",
-      "Bash(gh release *)",
+      "Bash(gh release -*)",
+      "Bash(gh release create *)",
+      "Bash(gh release delete *)",
+      "Bash(gh release delete-asset *)",
+      "Bash(gh release edit *)",
+      "Bash(gh release new *)",
+      "Bash(gh release upload *)",
       "Bash(gh * --body-file*)",
       "Bash(gh * -F*)",
       "Bash(gh * --template*)",
@@ -227,7 +233,8 @@ So the hook runs only the tools of the directory that the session started in, pa
       "gh run view *",
       "gh run watch *",
       "gh release create *",
-      "gh release edit *"
+      "gh release edit *",
+      "gh release view *"
     ],
     "credentials": {
       "envVars": [
@@ -285,6 +292,8 @@ Hiding the cloud variables matters because `terraform test` without mocks [can c
 **Changed since v0.1.4:** it said to leave `allowedDomains` out. A project that needs a host then had to edit a file of the template, which an update can conflict with, so there is a question for it, `allowed_domains`.
 
 **Changed since v0.2.0:** it excluded all of `gh pr`, `gh issue` and `gh run`, downloads included, a flag before `merge` avoided the question, and `gh issue comment --body-file .env` would have posted the file without one. It left all of `gh release` in the sandbox, so on macOS only a person could publish a release or correct its notes.
+
+**Changed since v0.2.1:** `gh release view` leaves the sandbox too, like the other `view` commands, since the `release` skill reads the last release. One rule, `gh release *`, asked for reading too; now those that change something are named.
 
 **What would change this:**
 
