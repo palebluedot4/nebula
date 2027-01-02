@@ -84,11 +84,32 @@ The controls are those of the template itself, which `make sync` copies from
 ### Rules, in `.claude/rules/`
 
 - **Why:** Code in a style that the authorities advise against, a change larger
-  than its task, a careless update. Each file holds only what no tool checks, and
-  most load only with the files they are about, so that `AGENTS.md` stays short
+  than its task, a careless update, a README written from memory. Each file holds only
+  what no tool checks, and most load only with the files they are about, so that
+  `AGENTS.md` stays short. What is in a rule, an update can also correct; what is in
+  `AGENTS.md`, it cannot
 - **Proof:** None. The sources of each rule are in the template's surveys
-- **Misses:** A file written through a shell command does not load its rule
+- **Misses:** A file written through a shell command does not load its rule, and work
+  that starts with no file loads none: `AGENTS.md` lists both under "Read first"
 - **Remove when:** A linter gets the rule
+
+### Shared surveys, `.claude/rules/shared-surveys.md`
+
+- **Why:** The same thing done differently in each project, because nobody opened what was
+  already found. It names the template's survey for each kind of work
+- **Proof:** A test finds a survey that the rule does not name. Whether Claude then opens it
+  is not measured
+- **Misses:** Claude can skip it, and without a network it cannot open a survey
+
+### Surveys before a change, `.claude/rules/surveys.md`
+
+- **Why:** A change that goes against a survey nobody opened. The maintainer's decision.
+  Only this repository has it. It reads the surveys' own `decides`, so a new survey
+  needs no entry in a list
+- **Proof:** On 2027-01-02 it loaded by itself when a file in `template/` was read. Whether
+  Claude then opens the survey is not measured
+- **Misses:** A file that no survey names under `decides`, and a survey whose header is
+  wrong
 
 ### Skill `release`, in `.claude/skills/`
 
@@ -96,7 +117,7 @@ The controls are those of the template itself, which `make sync` copies from
   that no check has passed. Anthropic advises a skill for a procedure
 - **Proof:** Its cases, in `template/.claude/skills/release/evals/`: the version and the
   form of the notes follow the skill. No case had a shell, so the commands are not tested
-- **Misses:** Claude can forget to use it
+- **Misses:** Claude can forget to use it, although `AGENTS.md` names it
 
 ## Sensors, computational
 

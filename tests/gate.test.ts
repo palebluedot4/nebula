@@ -530,7 +530,7 @@ const pythonName: Mistake = {
   says: /N802/,
 };
 
-// Where AGENTS.md says that a project makes its exceptions.
+// Where exceptions.md says that a project makes its exceptions.
 const exceptions: Record<string, Mistake & { except: (s: Scratch) => void }> = {
   "a linter in Go": {
     sample: "go",
@@ -640,7 +640,7 @@ test("a project can leave out a whole check", (t) => {
   assert.match(s.run("make", ["-n", "check"]).stdout, /markdownlint/);
   const line = "CHECKS := $(filter-out markdown-lint,$(CHECKS))\n";
   append(s, "project.mk", line);
-  assert.ok(s.read("AGENTS.md").includes(line.trimEnd()));
+  assert.ok(s.read(".claude/rules/exceptions.md").includes(line.trimEnd()));
   const { stdout } = s.run("make", ["-n", "check"]);
   assert.match(stdout, /oxlint/);
   assert.doesNotMatch(stdout, /markdownlint/);

@@ -45,3 +45,13 @@ Where they disagree, the higher one wins.
   `description` starts with a capital and ends with a period; a noun phrase is enough.
 - **TF-13** `description` tells the module's caller what to pass or expect. Notes for maintainers go in a comment.
 - **TF-14** Every `depends_on` has a comment that says why Terraform cannot infer it.
+
+## Changing infrastructure
+
+- **TF-15** A change is ready when its plan shows only the intended diff. Name every replacement.
+- **TF-16** Use a cloud's own command line or console only to look: the next apply undoes a change made there, or
+  fights over it.
+
+Once `infra/` has a `.tfvars` file, `make check` fails for you on "Failed to read variables file": your sandbox hides
+it. That is not a fault in the change. The Stop hook runs the same check outside the sandbox. If the project has none,
+ask the user to run it.

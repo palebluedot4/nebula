@@ -334,7 +334,7 @@ _message_after_copy: |
       from a new project made elsewhere. Change each line that does not fit, and
       list under Departures each rule that does not apply. Under Working, say what
       else a review must take seriously here. If a check does
-      not fit, "Exceptions to the checks" says in which file to turn it off.
+      not fit, .claude/rules/exceptions.md says in which file to turn it off.
     - project.mk: add the project's own checks, if it has any.
 
   And later, in docs/harness.md: what you saw each control stop, under Proof.

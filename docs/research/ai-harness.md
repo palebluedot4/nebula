@@ -13,18 +13,18 @@ watches: claude-code
 
 Which controls on how coding agents work are worth having, what can enforce them, how do third-party skills come in, and where do hard rules belong?
 
-First surveyed 2026-12-31 for one repository. Every external source was opened again on 2027-01-01, the corrections were applied, and only what holds for any repository was kept. A local test carries its own date. Claude Code was at 2.1.358 (2026-12-24). **UNVERIFIED** marks what was not confirmed.
+First surveyed 2026-12-31 for one repository. Every external source was opened again on 2027-01-01, the corrections were applied, and only what holds for any repository was kept. What this file says of `AGENTS.md` was checked again on 2027-01-02. A local test carries its own date. Claude Code was at 2.1.358 (2026-12-24). **UNVERIFIED** marks what was not confirmed.
 
 ## Answer
 
 - **Whether the gate can be enforced on GitHub depends on visibility.** A public repository on the free plan can protect `main`; a private one cannot.
 - **Third-party skills come in per project, and only where they are used.** One that shapes what the agent writes is a committed copy at a release tag, so each update arrives as a diff to read. A service's guide to itself is its plugin, turned on locally in the projects that use the service. Which of the two a skill is, is this survey's judgment. The template has none: `review-change` uses a plugin if the user has it. The rule is DEP-9.
-- **Hard rules belong in `AGENTS.md`**, one plain sentence each, and are enforced elsewhere wherever a tool can do it.
+- **Hard rules belong in `AGENTS.md`**, one plain sentence each, and are enforced elsewhere wherever a tool can do it. How to do a kind of work is not a hard rule: it belongs in a rule file or a skill, which `AGENTS.md` names (added 2027-01-02; section 4).
 - **Each control says why it exists, how we know it works and what it misses**, in `docs/harness.md`.
 
 ## 1. Facts about Claude Code that a template rests on
 
-- **It reads `AGENTS.md` by itself** since 2.1.277 when there is no `CLAUDE.md`. Ship no `CLAUDE.md`: the page says to remove one that holds only the import, and a setup tool that finds one may write there instead of in `AGENTS.md`. Two limits: a `CLAUDE.md` or `CLAUDE.local.md` in the project or a directory above it switches `AGENTS.md` off, and versions before 2.1.277 do not read it. <https://code.claude.com/docs/en/memory#agents-md>
+- **It reads `AGENTS.md` by itself** since 2.1.277 when there is no `CLAUDE.md`. Ship no `CLAUDE.md`: a setup tool that finds one may write there instead of in `AGENTS.md`. This survey said that the page tells you to remove one that holds only the import. It is milder: "you can leave it", and remove it "if it contains nothing else", unless some sessions cannot load `AGENTS.md` by themselves. Two limits: a `CLAUDE.md` or `CLAUDE.local.md` in the project or a directory above it switches `AGENTS.md` off, unless a user sets "Project instructions" to read both, which a project cannot do for them; and versions before 2.1.277 do not read it. <https://code.claude.com/docs/en/memory#agents-md>
 - **Turn attribution off with the object form**, `commit: ""`, `pr: ""` and `sessionUrl: false`. The short form, `"attribution": false`, exists since 2.1.281, and older versions skip the whole settings file that holds it, deny rules included. <https://code.claude.com/docs/en/changelog>, <https://code.claude.com/docs/en/settings-reference#attribution>
 - **No commit credits an AI**, as a decision and not only a setting: the engineer answers for the change. Kubernetes forbids it in writing, both "Listing AI tooling as a co-author" and trailers such as `assisted-by` and `co-developed` (read 2027-01-01). It also asks for AI use to be disclosed in the pull request, so check the rules of a project before contributing to it. Google's patching page and Go's contribution guide say nothing about AI (read the same day). <https://www.kubernetes.dev/docs/guide/contributing/>, <https://opensource.google/documentation/reference/patching>, <https://go.dev/doc/contribute>
 - **`onFailure: "block"`** (2.1.295) makes a crashed or timed-out hook block. It has no effect on `Stop`, so a broken Stop hook always lets Claude finish. After an edit it reports the failure and undoes nothing. The default timeout of a command hook is 600 seconds. <https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails>
@@ -34,7 +34,7 @@ First surveyed 2026-12-31 for one repository. Every external source was opened a
 - **The sandbox** limits accidents and "isn't a security boundary"; hooks run outside it. <https://code.claude.com/docs/en/sandboxing> Since 2.1.341 sandboxed commands cannot read saved SSH and cloud logins by default. Anthropic's example leaves `autoAllowBashIfSandboxed` off (2026-12-16); auto mode ignores the setting since 2.1.345. <https://claude.dev/blog/rethinking-claude-code-best-practices/>, <https://code.claude.com/docs/en/sandbox-setup>
 - **`/doctor prompt-audit`** (2.1.283) finds instructions that are outdated, contradict each other or name missing files. Anthropic advises a rerun at each new model (2026-12-16). <https://claude.dev/blog/rethinking-claude-code-best-practices/>
 - **Extra verification costs.** In a support-desk benchmark a reviewer on every tool call raised cost by about 89% with no gain in accuracy (2026-12-08). <https://claude.dev/blog/unhobbling-agent-harnesses/>
-- **A stale instruction is followed.** In 320 runs on 40 purpose-built Python projects, 90.1% of the agents' choices followed a stale file over the code. One sentence giving the existing code precedence raised the choices that follow the code from 4.2% to 91.4%. Read as an abstract only. <https://arxiv.org/abs/2610.30571>
+- **A stale instruction is followed.** In 320 runs on 40 purpose-built Python projects, 90.1% of the agents' choices followed a stale file over the code. One sentence giving the existing code precedence raised the choices that follow the code from 4.2% to 91.4%. That sentence stood in the user's own file, not the project's. Claude Code with Sonnet 5.5 and Codex with GPT-6 Sol; the figures were checked in the full text on 2027-01-02. <https://arxiv.org/abs/2610.30571>
 
 ## 2. What can enforce the gate on GitHub's free plan
 
@@ -102,11 +102,11 @@ Dependabot applies a cooldown of 3 days to version updates by default, and none 
 
 ## 4. Where hard rules belong
 
-OpenAI treats `AGENTS.md` as a map: "roughly 100 lines" that point into `docs/` (2026-02-11, <https://openai.com/index/harness-engineering/>). That is about knowledge. For rules that must hold, the sources put a short statement in the file:
+OpenAI treats `AGENTS.md` as a map: "roughly 100 lines" that point into `docs/` (2026-02-11, <https://openai.com/index/harness-engineering/>). That is about knowledge and, in Anthropic's words, about procedures: "A real procedure, like a release, fits better in a skill" (2026-12-16, link below). What else goes where, and the evidence, is in [rules-and-research.md](rules-and-research.md), section 8. For rules that must hold, the sources put a short statement in the file:
 
 - **OpenAI** lists "Constraints and do-not rules" among its contents. <https://learn.chatgpt.com/guides/best-practices>
 - **Anthropic:** a "never" there "is still up to the model", so what cannot be broken "should be a deny rule, a hook or a CI check"; and "Keep one plain sentence in CLAUDE.md too, because auto mode and Project threads read it" (2026-12-16). <https://claude.dev/blog/rethinking-claude-code-best-practices/>
-- **GitHub**, after more than 2,500 files, recommends three groups: always do, ask first, never do (2025-11-19). <https://blog.github.com/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/>
+- **GitHub**, after more than 2,500 files, recommends three groups: always do, ask first, never do (2025-11-19). The post is about Copilot's custom agents, files with one role each, so it supports less about a project's root file than this survey first took it for. <https://blog.github.com/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/>
 
 So: a "Boundaries" section of a few sentences in `AGENTS.md`, with the enforcement in permissions, hooks or the gate. Not only in a linked document, which an agent may not open before it acts.
 

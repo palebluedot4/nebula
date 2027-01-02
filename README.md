@@ -157,7 +157,7 @@ what the project needs, then run `make setup` and `make check`.
 `copier.yml` has the exact list.
 
 A project can turn off a check that does not fit it, and an update keeps that. Its
-`AGENTS.md` says in which file.
+`.claude/rules/exceptions.md` says in which file.
 
 ## Documentation
 
