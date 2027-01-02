@@ -472,7 +472,13 @@ test("a project's own permission rules join the template's", () => {
     "Bash(git -* push*)",
     "Bash(gh pr merge *)",
     "Bash(gh pr -*)",
-    "Bash(gh release *)",
+    "Bash(gh release -*)",
+    "Bash(gh release create *)",
+    "Bash(gh release delete *)",
+    "Bash(gh release delete-asset *)",
+    "Bash(gh release edit *)",
+    "Bash(gh release new *)",
+    "Bash(gh release upload *)",
     "Bash(gh * --body-file*)",
     "Bash(gh * -F*)",
     "Bash(gh * --template*)",
@@ -519,6 +525,7 @@ test("what publishes asks first, and what writes files stays in the sandbox", ()
     "gh release -R a/b create v1.0.0",
     "gh release delete v1.0.0 --yes",
     "gh release upload v1.0.0 a.zip --clobber",
+    "gh release delete-asset v1.0.0 a.zip",
     "gh issue comment 1 --body-file .env",
     "gh pr create --title a -F .env",
     "gh pr create --title a --template .env",
@@ -536,9 +543,19 @@ test("what publishes asks first, and what writes files stays in the sandbox", ()
     "gh release delete v1.0.0",
   ])
     assert.ok(!leaves(command), command);
-  for (const command of ["git push", "gh pr status", "gh issue list"])
+  for (const command of [
+    "git push",
+    "gh pr status",
+    "gh issue list",
+    "gh release view v1.0.0",
+  ])
     assert.ok(leaves(command), command);
-  for (const command of ["git commit -m push", "gh pr create --fill"])
+  for (const command of [
+    "git commit -m push",
+    "gh pr create --fill",
+    "gh release list",
+    "gh release view v1.0.0",
+  ])
     assert.ok(!asks(command), command);
 });
 
