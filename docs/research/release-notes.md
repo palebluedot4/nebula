@@ -124,7 +124,7 @@ gh release create v0.1.1 --verify-tag --title v0.1.1 --notes-file <file>
 gh release edit v0.1.1 --notes-file <file>
 ```
 
-The user runs the two `gh release` commands. They are not among those that run outside the sandbox, and inside it `gh` fails on macOS ([sandbox.md](sandbox.md)).
+Claude can run the two `gh release` commands, and is asked to wait for the user's yes each time. Each has to stand alone, without a `cd`, a pipe or a second command, or it stays in the sandbox, where `gh` fails on macOS ([sandbox.md](sandbox.md)).
 
 ## What would change this
 

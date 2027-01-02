@@ -1,6 +1,18 @@
 {% from "includes/json.jinja" import array %}
-{# The leading star also covers bin/terraform, and the next one -chdir. #}
-{% set ask = ["Bash(git push *)", "Bash(gh pr merge *)"] + ([
+{# A flag can stand before the subcommand, as in `git -C . push`. The last four post
+   a file, which outside the sandbox can be one that Claude may not read. For
+   Terraform, the leading star also covers bin/terraform, and the next one -chdir. #}
+{% set ask = [
+  "Bash(git push *)",
+  "Bash(git -* push*)",
+  "Bash(gh pr merge *)",
+  "Bash(gh pr -*)",
+  "Bash(gh release *)",
+  "Bash(gh * --body-file*)",
+  "Bash(gh * -F*)",
+  "Bash(gh * --template*)",
+  "Bash(gh * -T*)",
+] + ([
   "Bash(*terraform* apply*)",
   "Bash(*terraform* destroy*)",
   "Bash(*terraform* import*)",
@@ -33,6 +45,38 @@
   "Read(**/*.tfvars)",
   "Read(**/*.tfvars.json)",
 ] if 'terraform' in languages else []) + extra_permissions.get("deny", []) %}
+{# One by one: `gh run download` writes files anywhere, and `gh issue delete` cannot
+   be undone. What is left out for no such reason was not needed yet. #}
+{% set excluded = [
+  "git push *",
+  "gh pr checks *",
+  "gh pr comment *",
+  "gh pr create *",
+  "gh pr diff *",
+  "gh pr edit *",
+  "gh pr list *",
+  "gh pr merge *",
+  "gh pr ready *",
+  "gh pr reopen *",
+  "gh pr review *",
+  "gh pr status *",
+  "gh pr view *",
+  "gh issue close *",
+  "gh issue comment *",
+  "gh issue create *",
+  "gh issue edit *",
+  "gh issue list *",
+  "gh issue reopen *",
+  "gh issue status *",
+  "gh issue view *",
+  "gh run cancel *",
+  "gh run list *",
+  "gh run rerun *",
+  "gh run view *",
+  "gh run watch *",
+  "gh release create *",
+  "gh release edit *",
+] %}
 {# The format hook runs what these name. No Edit rule, since they are the project's. #}
 {% set deny_write = ["./.githooks", "./.prettierrc.yaml"] + ([
   "./.oxlintrc.json",
@@ -65,7 +109,7 @@
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": false,
-    "excludedCommands": ["git push *", "gh pr *", "gh issue *", "gh run *"],
+{{ array("excludedCommands", excluded, 4, ",") }}
 {% if allowed_domains %}
     "network": {
 {% if local_ports or 'go' in languages %}
