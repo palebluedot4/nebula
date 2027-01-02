@@ -11,7 +11,8 @@ watches: claude-code
 
 Surveyed 2027-01-01, for a public Copier template that generates small Go, TypeScript, Python, Terraform and SQL
 projects, written mostly by Claude Code and kept by one maintainer. Primary sources, opened that day; quotes are exact.
-**Judgment** marks this survey's own reasoning, UNVERIFIED what was not confirmed. No eval or agent session was run.
+Section 4, on the size of `AGENTS.md`, was added on 2027-01-02 from sources opened that day. **Judgment** marks this
+survey's own reasoning, UNVERIFIED what was not confirmed. No eval or agent session was run.
 
 ## Answer
 
@@ -126,6 +127,18 @@ turns out to rest on outdated facts.
 - **Skill, hook, lint, review: nothing new.** No script can tell whether an abstraction is needed (**judgment**). Use the
   review the project has, and `/simplify` by hand after a large change; it edits files, so commit first.
 
+**How long may `AGENTS.md` be?** No official page sets a limit on lines. The figures are targets:
+
+- Anthropic: "target under 200 lines per CLAUDE.md file" ([memory][memory]). Claude Code's hard cut at 200 lines is for
+  its own `MEMORY.md` alone.
+- OpenAI: "roughly 100 lines" ([harness engineering][openai-harness]). Codex stops adding files at 32 KiB
+  ([AGENTS.md][codex-agents]).
+
+Up to 500 lines, the one controlled test found no effect of length on obedience ([2605.10039][config-files]). So size is
+no reason to cut a line that earns its place, and no excuse for one that few tasks need: it is paid for in each of them,
+and such files grow to more than three times their first size ([2608.11095][growth]). Until
+v0.2.1 a generated file had 89 to 120 lines before a project added its own; since then it has 59 to 67. What moved, and where, is in [rules-and-research.md](rules-and-research.md), section 8.
+
 ## 5. Right-sizing the template itself
 
 A new file or rule must pass all four. **Judgment**, built on the test in [must-haves.md](must-haves.md).
@@ -232,6 +245,10 @@ rules are under 200 words, state both sides, and can be withdrawn in one release
 [fixed]: https://arxiv.org/abs/2605.07769
 [review]: https://arxiv.org/abs/2603.15911
 [context-files]: https://arxiv.org/abs/2602.11988
+[config-files]: https://arxiv.org/abs/2605.10039
+[growth]: https://arxiv.org/abs/2608.11095
+[openai-harness]: https://openai.com/index/harness-engineering/
+[codex-agents]: https://learn.chatgpt.com/docs/agent-configuration/agents-md
 [pbp]: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#overeagerness
 [o56]: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6
 [s56]: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6#questions-and-changes

@@ -5,22 +5,21 @@ in `README.md`.
 
 ## Boundaries
 
-- Ask before you commit, push, deploy, pay for anything or turn on a metered
-  service.
+- Ask before you commit, push, publish, deploy, pay for anything, turn on a metered
+  service or run an eval, which is paid for from the plan: say what it costs.
 - This repository is public. No secret, personal detail or private name goes in
   it, commit messages included. A private project may show how something is done;
   its code, text and names stay out.
-- Add only what a project already uses. The four tests for an addition are in
-  `docs/research/right-sizing.md`.
+- Add only what a project already uses.
 
 ## Commands
 
 - `make check`: the definition of done. Fast and offline; it also runs each time
   Claude stops.
 - `make fmt`: formats and fixes everything in place.
-- `make sync`: takes the shared harness from `template/` into this repository.
-- `make database-test`: the sample's tests that need PostgreSQL. The user runs it, since
-  the sandbox cannot reach Docker.
+- `make sync`: takes the shared harness from `template/` into this repository. The
+  user runs it.
+- `make database-test`: the sample's tests that need PostgreSQL. The user runs it.
 - `make setup`: installs the pinned tools and the git hook. The user runs it.
 - `make help`: the rest.
 
@@ -29,63 +28,59 @@ installing it.
 
 ## Where things are
 
+This repository follows its own template. Everything in `.claude/` except the skill
+`name-project` and the rule `surveys.md`, `scripts/harness/`, `.githooks/` and most
+files at the root are copies: change them in `template/`, then ask for `make sync`,
+which overwrites them. `.gitignore`, `dependabot.yml` and `ci.yml` also have lines of their
+own: change both, and a test says when the shared part differs.
+
 - `copier.yml`: the questions, and which files a project gets once, on every
   update, or not at all.
-- `template/`: the files a project gets. A name that ends in `.jinja` is
-  rendered. `includes/` holds what several of them share.
-- `tests/`: `render.ts` makes a project from each file in `tests/answers/`, and
-  the tests plant mistakes in it. An answer that changes a file needs a sample.
-- `docs/research/`: why things are as they are, with sources. Each rule in
-  `template/.claude/rules/` comes from one of these.
+- `docs/research/`: why things are as they are. Each survey names the files it decides,
+  under `decides`.
+- `tests/`: `render.ts` makes a project from each file in `tests/answers/`. An answer
+  that changes a file needs a sample.
 
-This repository follows its own template. Everything in `.claude/` except the skill
-`name-project`, `scripts/harness/`, `.githooks/` and most files at the root are
-copies: change them in `template/`, then run `make sync`, which overwrites them. Three
-files it leaves alone, since they also have lines of their own: `.gitignore`,
-`dependabot.yml` and `ci.yml`. A test says when the shared part differs.
+## Read first
 
-### Departures
+Claude Code loads a rule by itself when it opens a file that the rule is about. A
+command such as `pnpm add` opens none, and other agents load no rule. So read the file
+yourself before you:
+
+- change a file that a survey decides: `.claude/rules/surveys.md`, which says how to
+  find it
+- release a version, or write its notes: `.claude/skills/release/SKILL.md`, then
+  `docs/research/release-notes.md` for what this template adds
+- change the description, topics or website on GitHub: `docs/research/github-about.md`
+- add a file, a rule, a check or a question: `docs/research/right-sizing.md`, section 5
+- add or update a package, tool, action, skill or plugin: `.claude/rules/dependencies.md`.
+  A version in `template/` and the same one here change together
+- make an exception to a check: `.claude/rules/exceptions.md`
+- write Jinja: `docs/research/jinja.md`, the rules at the top
+- decide something again, which needs a new survey: `.claude/rules/research.md`
+- write a README: `.claude/rules/readme.md`
+- write a skill: `.claude/rules/skills.md`
+- write any other file through a shell command: its rule in `.claude/rules/`
+- change a hook, a permission or another control: `docs/harness.md`
+
+## Working
+
+- Before calling a change finished, use the `review-change` skill. Also important in
+  this project: `copier.yml` and what decides which files an update replaces, since a
+  mistake there overwrites a project's own work.
+- Your sandbox cannot write some tracked files, such as those in `.claude/` and
+  `scripts/harness/`: `docs/harness.md` names them. Ask the user to run a `git switch` or
+  `git rebase` that changes one: it leaves the old file there, which you never commit.
+- Every claim in a commit message, a release or a document is literally true. Open its
+  source; if you find none, say so.
+- Conventional Commits, without a scope: `fix: correct a link`. The hook checks the
+  form. A body says why, when the title and the diff do not show it.
+- No line credits an AI or a co-author: whoever commits a change answers for it.
+- Held versions: none.
+
+## Departures
 
 Rules of the template that do not apply here, by ID and with the reason. This
 list wins.
 
 - None yet.
-
-## Working
-
-- Before calling a change finished, use the `review-change` skill. It picks the
-  level, and for a small change that is no review.
-  Also important in this project: `copier.yml` and what decides which files an
-  update replaces, since a mistake there overwrites a project's own work.
-- `docs/harness.md` says why each control on this work exists. Read it before you
-  change one.
-- Your sandbox cannot write some tracked files, such as those in `.claude/hooks/` and
-  `scripts/harness/`: `docs/harness.md` names them. A `git switch` or `git rebase` that
-  changes one leaves the old file there, and says "unable to unlink". So ask the user to
-  run it, and never commit such a leftover.
-- How to write Jinja is in `docs/research/jinja.md`, the rules at the top.
-- To decide something again, survey it again. How to write and keep a survey is in
-  `.claude/rules/research.md`.
-- The cases that test a skill are in `evals/` beside it, with `results.md` as the
-  record. A run is paid for from the plan: say what it costs and ask first.
-
-## Dependencies
-
-- Before you add or update a package, tool, action, skill or plugin, read
-  `.claude/rules/dependencies.md`. It does not load by itself for a command.
-- Routine updates need no question.
-- A version in `template/` and the same one here change together.
-- Held versions: none.
-
-## Commits
-
-- Conventional Commits, without a scope: `fix: correct a link`.
-- A body says why, when the title and the diff do not show it. Otherwise leave it
-  out.
-- No line credits an AI or a co-author: whoever commits a change answers for it.
-- Every claim in a commit message or a document is literally true.
-- A release is a tag, `v1.2.0`, on a commit of `main` whose CI passed, and a GitHub
-  Release with notes. Their form is in `docs/research/release-notes.md`, under "Ready
-  to use".
-- A change that a project must react to is a major version, and before 1.0.0 a minor
-  one.

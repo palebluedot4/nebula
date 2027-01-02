@@ -418,6 +418,54 @@ test("AGENTS.md follows the answers", () => {
   assert.match(agents("react"), /without a scope/);
 });
 
+// A project turns a rule off by its ID.
+test("no two rules have the same ID", () => {
+  const ids = [join(template, ".claude"), join(root, ".claude")]
+    .flatMap((directory) =>
+      files(directory)
+        .filter((path) => /^(?:rules\/|skills\/[^/]+\/SKILL\.md$)/.test(path))
+        .map((path) => ({ path, text: read(directory, path) })),
+    )
+    .flatMap(({ path, text }) =>
+      [...text.matchAll(/^(?:- )?\*\*([A-Z]+-\d+)\b/gm)].map((match) => ({
+        id: match[1],
+        // The copies here are the same rules.
+        path: path.replace(/\.jinja$/, ""),
+      })),
+    );
+  const owners = new Map<string | undefined, Set<string>>();
+  for (const { id, path } of ids)
+    owners.set(id, (owners.get(id) ?? new Set()).add(path));
+  assert.ok(owners.size > 0);
+  assert.deepEqual(
+    [...owners].filter(([, paths]) => paths.size > 1),
+    [],
+  );
+});
+
+// What these decide is made here alone, so a project has nothing to take from them.
+const templateOnly = [
+  "copier",
+  "harness-runtime",
+  "jinja",
+  "must-haves",
+  "project-bootstrap",
+];
+
+test("projects are told of every survey that they share", () => {
+  const named = new Set(
+    samples.flatMap((name) => {
+      const rule = read(rendered(name), ".claude/rules/shared-surveys.md");
+      const list = rule.slice(rule.indexOf("Before you work on:"));
+      return [...list.matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
+    }),
+  );
+  const surveys = files(join(root, "docs/research")).map((path) =>
+    path.replace(/\.md$/, ""),
+  );
+  assert.deepEqual(new Set([...named, ...templateOnly]), new Set(surveys));
+});
+
 test("the README starts from git clone and runs the sample", () => {
   const readme = (name: string) => read(rendered(name), "README.md");
   const address = "https://github.com/sample-owner/sample-go";

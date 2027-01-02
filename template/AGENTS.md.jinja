@@ -9,10 +9,18 @@ in `README.md`.
 - **Scale:** {{ scale }}
   Size every design to this, and say what growth would change the choice.
 {% endif %}
-- Ask before you push, deploy, pay for anything or turn on a metered service.
+- Ask before you push, publish, deploy, pay for anything, turn on a metered service
+  or make an exception to a check.
 {% if public %}
 - This repository is public. No secret, personal detail or private name goes in
   it, commit messages included.
+{% endif %}
+{% if 'terraform' in languages %}
+- Change infrastructure only through Terraform. Never apply, destroy, import or change
+  state unless the user asks for that exact action.
+- Never open state, plan or `.tfvars` files: they can hold secrets. If `make check` says
+  "Failed to read variables file", your sandbox hides one: see
+  `.claude/rules/terraform-style.md`.
 {% endif %}
 
 ## Commands
@@ -28,9 +36,9 @@ in `README.md`.
 - `make help`: the rest.
 {% if postgres %}
 - `make sqlc`: writes the Go code for a changed `queries.sql`.
-- `make db`: starts a PostgreSQL for the tests. The user runs it, since the
-  sandbox cannot reach Docker. Without it `make check` skips those tests and says
-  so: a query is checked only once a test has run it, so then ask for it.
+- `make db`: starts a PostgreSQL for the tests. The user runs it. Without it
+  `make check` skips those tests and says so: then ask for it, since a query is
+  checked only once a test has run it.
 {% endif %}
 {% if react %}
 - `pnpm dev`: Vite's development server.
@@ -39,107 +47,46 @@ in `README.md`.
 Run `make check` before every commit. If a tool is missing, say so rather than
 installing it.
 
-{% if 'terraform' in languages %}
-## Terraform
+## Read first
 
-The root module is `infra/`, and `make check` needs no network or credentials for
-it.
+Claude Code loads a rule by itself when it opens a file that the rule is about. A
+command such as `pnpm add` opens none, and other agents load no rule. So read the file
+yourself before you:
 
-- Never apply, destroy, import or change state unless the user asks for that exact
-  action.
-- Change infrastructure only through Terraform. A cloud's own command line or console is
-  for looking: a change made there is undone, or fought over, by the next apply.
-- A change is ready when its plan shows only the intended diff. Name every
-  replacement.
-- Never open state, plan or `.tfvars` files: they can hold secrets.
-- Once `infra/` has a `.tfvars` file, `make check` fails for you on "Failed to read
-  variables file": your sandbox hides it. That is not a fault in the change. {{ "The Stop
-  hook runs the same check outside the sandbox." if stop_hook else "Ask the
-  user to run the same check outside the sandbox." }}
+- release a version, or write its notes: `.claude/skills/release/SKILL.md`
+- add or update a package, tool, action, skill or plugin: `.claude/rules/dependencies.md`
+- make an exception to a check: `.claude/rules/exceptions.md`
+- write a skill: `.claude/rules/skills.md`
+- set up or change what other projects have too, such as CI, a Dockerfile or the GitHub
+  page: `.claude/rules/shared-surveys.md`, which names the survey to read
+- research a tool or a convention: `.claude/rules/research.md`
+- write a README: `.claude/rules/readme.md`
+- write any other file through a shell command: its rule in `.claude/rules/`
+- change a hook, a permission or another control: `docs/harness.md`
 
-{% endif %}
-## Where rules are
-
-`.claude/rules/` holds rules for one kind of file or one kind of work each: the
-authorities on style in order, and only what no tool checks. Claude Code loads
-the matching one when it opens a file. Before you write such a file through a
-shell command, read it yourself. Where rules and authorities are silent, match
-the surrounding file.
-
-A file there that says that it belongs to the template is not edited here, and
-neither is anything in `scripts/harness/`. A change belongs in the template.
-
-### Research
-
-The surveys behind the template's rules and tools are in
-[nebula](https://github.com/palebluedot4/nebula/tree/main/docs/research). Look
-there before you research a tool or a convention. What matters only to this project
-goes in a `research` folder in `docs/`: read `.claude/rules/research.md` before you
-write there. What other projects need too belongs in nebula, which everyone can read.
-Show the user the text of an issue for it, with no private name and no fact about
-this project, its users or its data, and open it only when they agree.
-
-### Exceptions to the checks
-
-A check can be wrong for this project, for example where somebody else decides a name.
-Then say which exception you would make, and make it once the user agrees. Keep it
-narrow: one line before one directory, and that before the whole project. Write the
-reason beside it. For one line, use the comment that the tool has for it, naming the
-rule. For more, an update keeps what is in these places:
-
-{% if 'go' in languages %}
-- Go: `.golangci.yml`, where its examples are.
-{% endif %}
-{% if 'python' in languages %}
-- Python: `pyproject.toml`, under `[tool.pyright]`, or for ruff as the first lines of
-  `.ruff.base.toml` say.
-{% endif %}
-{% if 'typescript' in languages %}
-- TypeScript: `.oxlintrc.json`, under `overrides` for some files or `rules` for all.
-  Only `overrides` can change what the template's `overrides` set. For types,
-  `{{ "tsconfig.app.json" if react else "tsconfig.json" }}`.
-{% endif %}
-- Markdown: a `.markdownlint.jsonc` in the directory, which extends the one at the root.
-- Formatting: `.prettierignore`, or `.prettierrc.yaml` for an option of your own
-  files, but not for Go, Python, Terraform and shell, which Prettier does not format.
-- A whole check, for every language: `project.mk`, as in
-  `CHECKS := $(filter-out markdown-lint,$(CHECKS))`. The format hook does not read this,
-  and still runs its tools on each file that Claude edits.{{ " Nor does CI for `workflow-lint`." if ci }}
-
-### Departures
-
-Rules of the template that do not apply here, by ID and with the reason. This
-list wins.
-
-- None yet.
+What says that it belongs to the template, and `scripts/harness/`, is not edited here.
 
 ## Working
 
-- Before calling a change finished, use the `review-change` skill. It picks the
-  level, and for a small change that is no review.
-  Also important in this project: nothing more yet.
-- `docs/harness.md` says why each control on this work exists. Read it before you
-  change one.
-- Your sandbox cannot write some tracked files, such as those in `.claude/hooks/` and
-  `scripts/harness/`: `docs/harness.md` names them. A `git switch` or `git rebase` that
-  changes one leaves the old file there, and says "unable to unlink". So ask the user to
-  run it, and never commit such a leftover.
-
-## Dependencies
-
-- Before you add or update a package, tool, action, skill or plugin, read
-  `.claude/rules/dependencies.md`. It does not load by itself for a command.
-- Routine updates need no question.
-- Held versions: none.
-
-## Commits
-
+- Before calling a change finished, use the `review-change` skill. Also important in
+  this project: nothing more yet.
+- Your sandbox cannot write some tracked files, such as those in `.claude/` and
+  `scripts/harness/`: `docs/harness.md` names them. Ask the user to run a `git switch` or
+  `git rebase` that changes one: it leaves the old file there, which you never commit.
+- Every claim in a commit message, a release or a document is literally true. Open its
+  source; if you find none, say so.
 {% if commit_scopes %}
 - Conventional Commits, with one of these scopes or none: `{{ commit_scopes | join("`, `") }}`.
 {% else %}
 - Conventional Commits, without a scope: `fix: correct a link`.
 {% endif %}
-- A body says why, when the title and the diff do not show it. Otherwise leave it
-  out.
+  The hook checks the form. A body says why, when the title and the diff do not show it.
 - No line credits an AI or a co-author: whoever commits a change answers for it.
-- Every claim in a commit message or a document is literally true.
+- Held versions: none.
+
+## Departures
+
+Rules of the template that do not apply here, by ID and with the reason. This
+list wins.
+
+- None yet.

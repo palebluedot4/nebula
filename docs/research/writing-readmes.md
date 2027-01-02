@@ -4,6 +4,7 @@ decides:
   - README.md
   - docs/harness.md
   - template/README.md.jinja
+  - template/.claude/rules/readme.md
   - template/docs/harness.md.jinja
   - copier.yml
 ---
