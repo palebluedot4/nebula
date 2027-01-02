@@ -22,6 +22,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    # This repository's own: where the tests keep what Go builds and downloads.
+    # setup-go caches these two, and `make database-test` uses them again.
+    env:
+      GOCACHE: ${{ github.workspace }}/.cache/go-build
+      GOMODCACHE: ${{ github.workspace }}/.cache/go-mod
     steps:
       # The whole history, for the commit messages.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +44,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.5"
-          cache: false
+          cache-dependency-path: template/go.sum
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
