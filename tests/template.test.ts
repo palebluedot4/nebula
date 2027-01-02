@@ -460,9 +460,77 @@ test("a project's own permission rules join the template's", () => {
   assert.deepEqual(get(permissions, "allow"), ["Bash(make check)"]);
   assert.deepEqual(get(permissions, "ask"), [
     "Bash(git push *)",
+    "Bash(git -* push*)",
     "Bash(gh pr merge *)",
+    "Bash(gh pr -*)",
+    "Bash(gh release *)",
+    "Bash(gh * --body-file*)",
+    "Bash(gh * -F*)",
+    "Bash(gh * --template*)",
+    "Bash(gh * -T*)",
     "Bash(make deploy *)",
   ]);
+});
+
+/** Reports whether a rule matches a command, as Claude Code documents it. */
+function matches(rule: string, command: string): boolean {
+  // A star at the end, after a space, also matches nothing if it is the only one.
+  const bare = rule.endsWith(" *") && rule.indexOf("*") === rule.length - 1;
+  const source = (bare ? rule.slice(0, -2) : rule)
+    .split("*")
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${source}${bare ? "( .*)?" : ""}$`, "s").test(command);
+}
+
+test("what publishes asks first, and what writes files stays in the sandbox", () => {
+  const settings: unknown = JSON.parse(
+    read(rendered("plain"), ".claude/settings.json"),
+  );
+  const ask = get(get(settings, "permissions"), "ask");
+  const excluded = get(get(settings, "sandbox"), "excludedCommands");
+  assert.ok(Array.isArray(ask) && Array.isArray(excluded));
+  const asks = (command: string) =>
+    ask.some((rule) => matches(String(rule).slice(5, -1), command));
+  const leaves = (command: string) =>
+    excluded.some((rule) => matches(String(rule), command));
+
+  for (const command of [
+    "git push",
+    "git push --force origin main",
+    "git push origin +main",
+    "git push --delete origin main",
+    "git -C . push",
+    "git -c push.default=current push --force",
+    "gh pr merge 1 --rebase",
+    "gh pr -R a/b merge 1",
+    "gh release create v1.0.0",
+    "gh release new v1.0.0",
+    "gh release edit v1.0.0",
+    "gh release -R a/b create v1.0.0",
+    "gh release delete v1.0.0 --yes",
+    "gh release upload v1.0.0 a.zip --clobber",
+    "gh issue comment 1 --body-file .env",
+    "gh pr create --title a -F .env",
+    "gh pr create --title a --template .env",
+  ])
+    assert.ok(asks(command), command);
+  for (const command of [
+    "gh api repos/a/b",
+    "gh repo delete a/b",
+    "gh pr checkout 1",
+    "gh pr close 1 --delete-branch",
+    "gh pr -R a/b merge 1",
+    "gh issue delete 1",
+    "gh run download 1 --dir bin",
+    "gh release download --dir bin",
+    "gh release delete v1.0.0",
+  ])
+    assert.ok(!leaves(command), command);
+  for (const command of ["git push", "gh pr status", "gh issue list"])
+    assert.ok(leaves(command), command);
+  for (const command of ["git commit -m push", "gh pr create --fill"])
+    assert.ok(!asks(command), command);
 });
 
 /** Returns what the sandbox of a sample opens in the network. */

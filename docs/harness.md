@@ -32,8 +32,8 @@ The controls are those of the template itself, which `make sync` copies from
   skipped. A push asks first. Anthropic advises a deny rule for what must not
   happen
 - **Proof:** None yet in this project
-- **Misses:** The same act written another way, such as `git -C . push`. The rules
-  match text
+- **Misses:** The same act written another way, such as `sh -c 'git push'`. The
+  rules match text
 
 ### Sandbox, in `.claude/settings.json`
 

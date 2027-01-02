@@ -78,7 +78,7 @@ Surveyed 2027-01-01 with Claude Code 2.1.358 (2026-12-24). **[T]** was run that 
 
 | Layer                  | Decides                                                                                                                                                                                                  | Cannot stop                                                                                                                                                                                                               |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deny and ask rules     | By the text of the command, before the classifier, in every mode                                                                                                                                         | The same act in other words: `git -C . push`, `sh -c '…'`, a script ([limits](https://code.claude.com/docs/en/permissions#bash-rule-limits))                                                                              |
+| Deny and ask rules     | By the text of the command, before the classifier, in every mode                                                                                                                                         | The same act in other words: `sh -c '…'`, a script ([limits](https://code.claude.com/docs/en/permissions#bash-rule-limits))                                                                                               |
 | Auto mode's classifier | By meaning: force push, `git reset --hard`, `terraform destroy`, code from the internet, leaked secrets ([list](https://code.claude.com/docs/en/permission-modes#what-the-classifier-blocks-by-default)) | What it misjudges: 17% of overeager actions pass (2026-03-25, [Anthropic](https://www.anthropic.com/engineering/claude-code-auto-mode)). It allows pushing to `main` and reading `.env` by default                        |
 | Sandbox                | By what the process does, whatever it is called                                                                                                                                                          | File tools, hooks, MCP servers and excluded commands, which [run outside it](https://code.claude.com/docs/en/sandbox-reference#what-runs-outside-the-sandbox); damage inside the project; reading most of the home folder |
 
@@ -88,17 +88,19 @@ A rule and the sandbox also work together: a `Read` or `Edit` deny rule becomes 
 
 Rules worth shipping:
 
-| Rule                                                                        | Reason                                                                                                                                                                                                                             |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ask `Bash(git push *)`                                                      | The last step a person sees. It covers every plain force push too                                                                                                                                                                  |
-| ask `Bash(gh pr merge *)`                                                   | Publishes to `main`. Anthropic's example denies it                                                                                                                                                                                 |
-| deny `Read(**/.env)`, `Read(**/.env.*)`, then `Read(!**/.env.example)`      | A secret in the transcript cannot be taken back. The `!` form is [documented](https://code.claude.com/docs/en/permissions#special-characters-and-negation) for rules of the same file; its effect inside the sandbox is UNVERIFIED |
-| deny `Edit(/bin/**)`, `Edit(/node_modules/**)`, `Edit(/scripts/harness/**)` | Hooks run these programs outside the sandbox, and Git does not show a change in the first two                                                                                                                                      |
-| deny `Bash(git commit *--no-v*)`, `Bash(git commit -n *)`                   | Skipping the hook is the usual shortcut. `git commit -nm` gets past; CI is the backstop, and without CI there is none                                                                                                              |
+| Rule                                                                                        | Reason                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ask `Bash(git push *)`, `Bash(git -* push*)`                                                | The last step a person sees. Together they cover a plain force push, and one with a flag before `push`, such as `git -C . push`                                                                                                    |
+| ask `Bash(gh pr merge *)`, `Bash(gh pr -*)`                                                 | Publishes to `main`. Anthropic's example denies it. The second is for a flag before `merge`, such as `gh pr -R a/b merge`                                                                                                          |
+| ask `Bash(gh release *)`                                                                    | Creating, editing and deleting one each publish at once. Reading one asks too, which one rule for all is worth [J]                                                                                                                 |
+| ask `Bash(gh * --body-file*)`, `Bash(gh * -F*)`, `Bash(gh * --template*)`, `Bash(gh * -T*)` | The text comes from a file, and outside the sandbox that can be `.env` [J]                                                                                                                                                         |
+| deny `Read(**/.env)`, `Read(**/.env.*)`, then `Read(!**/.env.example)`                      | A secret in the transcript cannot be taken back. The `!` form is [documented](https://code.claude.com/docs/en/permissions#special-characters-and-negation) for rules of the same file; its effect inside the sandbox is UNVERIFIED |
+| deny `Edit(/bin/**)`, `Edit(/node_modules/**)`, `Edit(/scripts/harness/**)`                 | Hooks run these programs outside the sandbox, and Git does not show a change in the first two                                                                                                                                      |
+| deny `Bash(git commit *--no-v*)`, `Bash(git commit -n *)`                                   | Skipping the hook is the usual shortcut. `git commit -nm` gets past; CI is the backstop, and without CI there is none                                                                                                              |
 
-**Left out:** rules on `git config`, `git -c` and forced pushes (covered above); on `gh repo`, `gh api` and `gh gist` (no longer excluded, so on macOS they fail in the sandbox [T]; elsewhere the classifier decides); on `git reset --hard` and `git clean` (the classifier blocks them, and Anthropic's example denies them, so this is a close call [J]); and allow rules, which skip the classifier.
+**Left out:** rules on `git config` and forced pushes (covered above); on `gh repo`, `gh api` and `gh gist` (no longer excluded, so on macOS they fail in the sandbox [T]; elsewhere the classifier decides); on `git reset --hard` and `git clean` (the classifier blocks them, and Anthropic's example denies them, so this is a close call [J]); and allow rules, which skip the classifier.
 
-**Excluded commands.** `git push *` needs the owner's login. `gh pr *`, `gh issue *` and `gh run *` need it as well, and on macOS `gh` fails TLS inside [T]. An entry works only for a plain command: a `cd`, a redirect, a `make` target or a path in front [keeps it sandboxed](https://code.claude.com/docs/en/settings-reference#sandbox-excludedcommands), and so does `git -C` ([open issue](https://github.com/anthropics/claude-code/issues/121125)). Another open issue says that in the desktop app excluded `gh` commands still get the proxy and fail TLS ([#100809](https://github.com/anthropics/claude-code/issues/100809)).
+**Excluded commands.** `git push *` needs the owner's login. `gh` needs it as well, and on macOS fails TLS inside [T]. Its subcommands are named one by one. Those left out write files, as `gh run download --dir`, `gh release download --dir` and `gh pr checkout` do, also into a folder that hooks run code from, or delete something, as `gh issue delete` and `gh pr close --delete-branch` do, or were not needed yet [J]. An entry works only for a plain command: a `cd`, a redirect, a `make` target or a path in front [keeps it sandboxed](https://code.claude.com/docs/en/settings-reference#sandbox-excludedcommands), and so does `git -C` ([open issue](https://github.com/anthropics/claude-code/issues/121125)). Another open issue says that in the desktop app excluded `gh` commands still get the proxy and fail TLS ([#100809](https://github.com/anthropics/claude-code/issues/100809)).
 
 **Where the push rule belongs.** Anthropic advises to keep it in the user's own file, "because then your cloud sessions would sit there waiting for you" (2026-12-16, [article](https://claude.dev/blog/rethinking-claude-code-best-practices/)). A template cannot write there. So the template ships it [J]: remove it from a project that cloud sessions push from.
 
@@ -170,7 +172,17 @@ So the hook runs only the tools of the directory that the session started in, pa
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "permissions": {
-    "ask": ["Bash(git push *)", "Bash(gh pr merge *)"],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git -* push*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr -*)",
+      "Bash(gh release *)",
+      "Bash(gh * --body-file*)",
+      "Bash(gh * -F*)",
+      "Bash(gh * --template*)",
+      "Bash(gh * -T*)"
+    ],
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
@@ -187,7 +199,36 @@ So the hook runs only the tools of the directory that the session started in, pa
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": false,
-    "excludedCommands": ["git push *", "gh pr *", "gh issue *", "gh run *"],
+    "excludedCommands": [
+      "git push *",
+      "gh pr checks *",
+      "gh pr comment *",
+      "gh pr create *",
+      "gh pr diff *",
+      "gh pr edit *",
+      "gh pr list *",
+      "gh pr merge *",
+      "gh pr ready *",
+      "gh pr reopen *",
+      "gh pr review *",
+      "gh pr status *",
+      "gh pr view *",
+      "gh issue close *",
+      "gh issue comment *",
+      "gh issue create *",
+      "gh issue edit *",
+      "gh issue list *",
+      "gh issue reopen *",
+      "gh issue status *",
+      "gh issue view *",
+      "gh run cancel *",
+      "gh run list *",
+      "gh run rerun *",
+      "gh run view *",
+      "gh run watch *",
+      "gh release create *",
+      "gh release edit *"
+    ],
     "credentials": {
       "envVars": [
         { "name": "GH_TOKEN", "mode": "deny" },
@@ -242,6 +283,8 @@ Hiding the cloud variables matters because `terraform test` without mocks [can c
 **`copier update` is for a person too.** It needs the network and rewrites `.claude/settings.json`, the hooks and `.githooks/`, which a sandboxed command cannot write.
 
 **Changed since v0.1.4:** it said to leave `allowedDomains` out. A project that needs a host then had to edit a file of the template, which an update can conflict with, so there is a question for it, `allowed_domains`.
+
+**Changed since v0.2.0:** it excluded all of `gh pr`, `gh issue` and `gh run`, downloads included, a flag before `merge` avoided the question, and `gh issue comment --body-file .env` would have posted the file without one. It left all of `gh release` in the sandbox, so on macOS only a person could publish a release or correct its notes.
 
 **What would change this:**
 
