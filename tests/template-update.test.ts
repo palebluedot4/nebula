@@ -2,18 +2,19 @@
 // has edits of its own.
 
 import assert from "node:assert/strict";
-import { cpSync, existsSync } from "node:fs";
+import { cpSync, existsSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "vitest";
 import { append, node, rendered, root, Scratch } from "./support.ts";
 
+const answersFile = ".copier-answers.yml";
 const uvx = `shift\nexec "${join(root, ".venv/bin/copier")}" "$@"`;
 
 /**
  * Makes a project from version 1 of the template, and then version 2, which
  * change makes. `make` is a fake, since `make setup` needs the network.
  */
-async function setup(
+function setup(
   t: TestContext,
   change: (source: Scratch) => void,
   answers = "plain",
@@ -30,16 +31,19 @@ async function setup(
   const s = new Scratch(t);
   s.script(join(s.bin, "uvx"), uvx);
   s.fake(join(s.bin, "make"));
-  const made = await s.start(join(root, ".venv/bin/copier"), [
-    "copy",
-    "--quiet",
-    "--defaults",
-    "--data-file",
-    join(root, `tests/answers/${answers}.yml`),
-    source.dir,
-    ".",
-  ]);
-  assert.equal(made.status, 0, made.stderr);
+  symlinkSync(
+    join(root, "tests/git-without-submodules.sh"),
+    join(s.bin, "git"),
+  );
+  // The sample, which is made from the same files, as if from that tag.
+  cpSync(rendered(answers), s.dir, { recursive: true });
+  const settings = s.read(answersFile);
+  const from = `_src_path: ${rendered("template")}\n`;
+  assert.ok(settings.includes(from));
+  s.write(
+    answersFile,
+    settings.replace(from, `_commit: v1.0.0\n_src_path: ${source.dir}\n`),
+  );
   const commit = () => {
     s.git("add", "-A");
     s.git("commit", "--quiet", "--no-verify", "-m", "chore: save");
@@ -57,7 +61,7 @@ async function setup(
 }
 
 test.concurrent("takes a change, and keeps the project's edits", async (t) => {
-  const { s, commit, update } = await setup(t, (source) => {
+  const { s, commit, update } = setup(t, (source) => {
     append(source, "template/.claude/rules/scope.md", "- **SC-4** New.\n");
     append(source, "template/AGENTS.md.jinja", "\nOnly for new projects.\n");
     source.write("template/docs/new.md", "# New\n");
@@ -73,13 +77,13 @@ test.concurrent("takes a change, and keeps the project's edits", async (t) => {
   assert.match(s.read(".gitignore"), /\/own\/\n$/);
   assert.match(s.read("AGENTS.md"), /The project's own\.\n$/);
   assert.doesNotMatch(s.read("AGENTS.md"), /Only for new projects/);
-  assert.match(s.read(".copier-answers.yml"), /_commit: v2\.0\.0/);
+  assert.match(s.read(answersFile), /_commit: v2\.0\.0/);
   assert.deepEqual(s.runs(join(s.bin, "make")), ["make setup check"]);
 });
 
 test.concurrent("keeps an exception to a Go check", async (t) => {
   const path = ".golangci.yml";
-  const { s, commit, update } = await setup(
+  const { s, commit, update } = setup(
     t,
     (source) => {
       const old = source.read(`template/${path}`);
@@ -106,7 +110,7 @@ test.concurrent("keeps an exception to a Go check", async (t) => {
 
 test.concurrent("says which files conflict", async (t) => {
   const line = "# Scope\n";
-  const { s, commit, update } = await setup(t, (source) => {
+  const { s, commit, update } = setup(t, (source) => {
     const path = "template/.claude/rules/scope.md";
     source.write(path, source.read(path).replace(line, "# Scope, new\n"));
   });
@@ -121,7 +125,7 @@ test.concurrent("says which files conflict", async (t) => {
 });
 
 test.concurrent("says which edits a deletion dropped", async (t) => {
-  const { s, commit, update } = await setup(t, (source) => {
+  const { s, commit, update } = setup(t, (source) => {
     source.git("rm", "--quiet", "template/.shellcheckrc");
     source.git("rm", "--quiet", "template/.editorconfig");
   });
@@ -136,7 +140,7 @@ test.concurrent("says which edits a deletion dropped", async (t) => {
 test.concurrent(
   "a new language brings the files that are written once",
   async (t) => {
-    const { s, commit, update } = await setup(t, (source) => {
+    const { s, commit, update } = setup(t, (source) => {
       source.write("template/docs/new.md", "# New\n");
     });
     s.write("src/greeting.ts", "// The project's own.\n");
@@ -161,7 +165,7 @@ test.concurrent(
 test.concurrent(
   "a new answer shows what the project's own files lack",
   async (t) => {
-    const { s, update } = await setup(
+    const { s, update } = setup(
       t,
       (source) => {
         source.write("template/docs/new.md", "# New\n");
@@ -178,7 +182,7 @@ test.concurrent(
 );
 
 test.concurrent("only a new language brings its sample code", async (t) => {
-  const { s, commit, update } = await setup(
+  const { s, commit, update } = setup(
     t,
     (source) => {
       source.write("template/docs/new.md", "# New\n");
@@ -186,8 +190,10 @@ test.concurrent("only a new language brings its sample code", async (t) => {
     "go",
   );
   // As if it had been applied to a project with code of its own.
-  const answers = ".copier-answers.yml";
-  s.write(answers, s.read(answers).replace("is_new: true", "is_new: false"));
+  s.write(
+    answersFile,
+    s.read(answersFile).replace("is_new: true", "is_new: false"),
+  );
   s.git("rm", "-r", "--quiet", "main.go", "internal");
   commit();
 
@@ -204,7 +210,7 @@ test.concurrent("only a new language brings its sample code", async (t) => {
 });
 
 test.concurrent("a renamed package gets no sample code", async (t) => {
-  const { s, commit, update } = await setup(
+  const { s, commit, update } = setup(
     t,
     (source) => {
       source.write("template/docs/new.md", "# New\n");
@@ -225,7 +231,7 @@ test.concurrent("a renamed package gets no sample code", async (t) => {
 });
 
 test.concurrent("goes on when an old answer is no longer valid", async (t) => {
-  const { s, update } = await setup(t, (source) => {
+  const { s, update } = setup(t, (source) => {
     const old = "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$";
     const settings = source.read("copier.yml");
     assert.ok(settings.includes(old));
@@ -240,14 +246,13 @@ test.concurrent("goes on when an old answer is no longer valid", async (t) => {
 
 // As Copier records a template without a tag, if its commit is digits alone.
 test.concurrent("reads a commit that YAML quotes", async (t) => {
-  const { s, commit, update } = await setup(t, (source) => {
+  const { s, commit, update } = setup(t, (source) => {
     source.write("template/docs/new.md", "# New\n");
     source.git("tag", "1234567", "v1.0.0");
   });
-  const answers = ".copier-answers.yml";
   s.write(
-    answers,
-    s.read(answers).replace(/^_commit: .*$/m, "_commit: '1234567'"),
+    answersFile,
+    s.read(answersFile).replace(/^_commit: .*$/m, "_commit: '1234567'"),
   );
   commit();
   const { status, stderr } = await update();
@@ -256,7 +261,7 @@ test.concurrent("reads a commit that YAML quotes", async (t) => {
 });
 
 test.concurrent("a new version brings no sample code", async (t) => {
-  const { s, update } = await setup(
+  const { s, update } = setup(
     t,
     (source) => {
       const greeting = "template/internal/greeting";
@@ -272,7 +277,7 @@ test.concurrent("a new version brings no sample code", async (t) => {
 });
 
 test.concurrent("survives a new version of itself", async (t) => {
-  const { update } = await setup(t, (source) => {
+  const { update } = setup(t, (source) => {
     const path = "template/scripts/harness/template-update.ts";
     source.write(
       path,
@@ -284,7 +289,7 @@ test.concurrent("survives a new version of itself", async (t) => {
 });
 
 test.concurrent("passes on that Copier failed", async (t) => {
-  const { s, update } = await setup(t, (source) => {
+  const { s, update } = setup(t, (source) => {
     source.write("template/docs/new.md", "# New\n");
   });
   const { status, stderr } = await update("--data", "project_name=Not valid");
@@ -294,7 +299,7 @@ test.concurrent("passes on that Copier failed", async (t) => {
 });
 
 test.concurrent("reports a gate that fails afterwards", async (t) => {
-  const { s, update } = await setup(t, (source) => {
+  const { s, update } = setup(t, (source) => {
     source.write("template/docs/new.md", "# New\n");
   });
   s.fake(join(s.bin, "make"), 2, "a check failed\n");

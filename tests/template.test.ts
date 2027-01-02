@@ -191,16 +191,16 @@ test("versions here and in the template are the same", () => {
   assert.ok(update.includes(`copier@${copier}"`));
 });
 
-test.for([
+test.concurrent.for([
   "go.mod",
   "requirements.txt",
   "main.tf",
   "infra/main.tf",
   "src/app/main.py",
-])("a project that has %s gets no sample code", (own, t) => {
+])("a project that has %s gets no sample code", async (own, t) => {
   const s = new Scratch(t);
   s.write(own, "module example.com/a\n");
-  const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+  const { status, stderr } = await s.start(join(root, ".venv/bin/copier"), [
     "copy",
     "--quiet",
     "--defaults",
@@ -260,9 +260,9 @@ const refused: Record<string, [answer: string, says: RegExp]> = {
   ],
 };
 for (const [name, [answer, says]] of Object.entries(refused))
-  test(`refuses ${name}`, (t) => {
+  test.concurrent(`refuses ${name}`, async (t) => {
     const s = new Scratch(t);
-    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+    const { status, stderr } = await s.start(join(root, ".venv/bin/copier"), [
       "copy",
       "--quiet",
       "--defaults",
@@ -313,22 +313,25 @@ for (const [directory, name] of [
   ["My App_", "my-app"],
   ["專案", "my-project"],
 ] as const)
-  test(`the default name in the directory ${directory} is ${name}`, (t) => {
-    const s = new Scratch(t);
-    s.write(`${directory}/README.md`, "");
-    const { status, stderr } = s.run("sh", [
-      "-c",
-      'cd "$1" && "$2" copy --quiet --defaults --data description=A "$3" .',
-      "sh",
-      directory,
-      join(root, ".venv/bin/copier"),
-      rendered("template"),
-    ]);
-    assert.equal(status, 0, stderr);
-    const answers = s.read(`${directory}/.copier-answers.yml`);
-    assert.match(answers, new RegExp(`^project_name: ${name}$`, "m"));
-    assert.match(answers, /^is_new: true$/m);
-  });
+  test.concurrent(
+    `the default name in the directory ${directory} is ${name}`,
+    async (t) => {
+      const s = new Scratch(t);
+      s.write(`${directory}/README.md`, "");
+      const { status, stderr } = await s.start("sh", [
+        "-c",
+        'cd "$1" && "$2" copy --quiet --defaults --data description=A "$3" .',
+        "sh",
+        directory,
+        join(root, ".venv/bin/copier"),
+        rendered("template"),
+      ]);
+      assert.equal(status, 0, stderr);
+      const answers = s.read(`${directory}/.copier-answers.yml`);
+      assert.match(answers, new RegExp(`^project_name: ${name}$`, "m"));
+      assert.match(answers, /^is_new: true$/m);
+    },
+  );
 
 // The second starts like the sample files of TypeScript, src/greeting*.ts.
 const packages: Record<string, string> = {
@@ -340,9 +343,9 @@ const packages: Record<string, string> = {
   "py-compile": "app",
 };
 for (const [project, name] of Object.entries(packages))
-  test(`the Python package of ${project} is ${name}`, (t) => {
+  test.concurrent(`the Python package of ${project} is ${name}`, async (t) => {
     const s = new Scratch(t);
-    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+    const { status, stderr } = await s.start(join(root, ".venv/bin/copier"), [
       "copy",
       "--quiet",
       "--defaults",
@@ -359,11 +362,13 @@ for (const [project, name] of Object.entries(packages))
   });
 
 // The other tests pass --defaults or --data, which Copier checks elsewhere.
-test("Copier asks again for a package name that Python cannot import", (t) => {
-  const s = new Scratch(t);
-  const { status, stderr } = s.run(join(root, ".venv/bin/python"), [
-    "-Ic",
-    `
+test.concurrent(
+  "Copier asks again for a package name that Python cannot import",
+  async (t) => {
+    const s = new Scratch(t);
+    const { status, stderr } = await s.start(join(root, ".venv/bin/python"), [
+      "-Ic",
+      `
 import sys, copier, yaml
 from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
@@ -378,13 +383,14 @@ with create_pipe_input() as keys, create_app_session(keys, DummyOutput()):
     keys.send_text(f"{clear_line}lambda\\r{clear_line}acme\\r")
     copier.run_copy(template, directory, data, quiet=True)
 `,
-    rendered("template"),
-    join(rendered("python"), ".copier-answers.yml"),
-    s.dir,
-  ]);
-  assert.equal(status, 0, stderr);
-  assert.deepEqual(readdirSync(join(s.dir, "src")), ["acme"]);
-});
+      rendered("template"),
+      join(rendered("python"), ".copier-answers.yml"),
+      s.dir,
+    ]);
+    assert.equal(status, 0, stderr);
+    assert.deepEqual(readdirSync(join(s.dir, "src")), ["acme"]);
+  },
+);
 
 // At the prompt, Copier checks no answer to a question of these kinds.
 test("no yes-or-no or single-choice question has a validator", () => {
@@ -427,23 +433,26 @@ test("the README starts from git clone and runs the sample", () => {
   assert.doesNotMatch(readme("node"), /badge\.svg/);
 });
 
-test("the README runs no sample that the project does not have", (t) => {
-  const s = new Scratch(t);
-  const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
-    "copy",
-    "--quiet",
-    "--defaults",
-    "--data-file",
-    join(root, "tests/answers/all.yml"),
-    "--data",
-    "is_new=false",
-    rendered("template"),
-    s.dir,
-  ]);
-  assert.equal(status, 0, stderr);
-  assert.match(s.read("README.md"), /^make setup\n```$/m);
-  assert.doesNotMatch(s.read("README.md"), /localhost/);
-});
+test.concurrent(
+  "the README runs no sample that the project does not have",
+  async (t) => {
+    const s = new Scratch(t);
+    const { status, stderr } = await s.start(join(root, ".venv/bin/copier"), [
+      "copy",
+      "--quiet",
+      "--defaults",
+      "--data-file",
+      join(root, "tests/answers/all.yml"),
+      "--data",
+      "is_new=false",
+      rendered("template"),
+      s.dir,
+    ]);
+    assert.equal(status, 0, stderr);
+    assert.match(s.read("README.md"), /^make setup\n```$/m);
+    assert.doesNotMatch(s.read("README.md"), /localhost/);
+  },
+);
 
 test("a private project without a license has no license and no policy", () => {
   for (const file of ["LICENSE", "SECURITY.md", ".github"]) {
@@ -569,16 +578,16 @@ test("without CI, docs/harness.md says that a skipped hook goes unseen", () => {
 });
 
 // What Copier cannot do for a project that had files of its own.
-test.for([
+test.concurrent.for([
   ["postgres", "false", [/\.gitignore first/, /\.golangci/, /schema_check/]],
   ["plain", "false", [/\.gitignore first/]],
   ["postgres", "true", [/\.gitignore first/, /\.golangci/]],
   ["react", "true", [/\.gitignore first/, /oxlint\.config\.ts/]],
 ] as const)(
   "the message after a copy of %s with is_new=%s",
-  ([name, isNew, says], t) => {
+  async ([name, isNew, says], t) => {
     const s = new Scratch(t);
-    const { status, stderr } = s.run(join(root, ".venv/bin/copier"), [
+    const { status, stderr } = await s.start(join(root, ".venv/bin/copier"), [
       "copy",
       "--defaults",
       "--data-file",
