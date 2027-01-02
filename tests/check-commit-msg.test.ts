@@ -126,6 +126,13 @@ test("--range checks each commit after the base, but not a bot's", (t) => {
   assert.match(got.stderr, new RegExp(`^${wrong} was refused`));
   assert.doesNotMatch(got.stderr, new RegExp(`${old}|${bot}|${right}`));
 
+  // The base of a pull request can be a branch that was deleted since.
+  const gone = check("origin/gone", right, "octocat", old);
+  assert.equal(gone.status, 1, "a request whose base is gone");
+  assert.match(gone.stderr, new RegExp(`^${wrong} was refused`, "m"));
+  assert.doesNotMatch(gone.stderr, new RegExp(`${old}|${right}`));
+  assert.equal(check("origin/gone", right, "octocat", wrong).status, 0);
+
   const fixup = commit("fixup! fix: a link");
   assert.match(check(right, fixup).stderr, /autosquash/);
 
